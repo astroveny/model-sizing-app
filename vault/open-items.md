@@ -6,7 +6,7 @@ Last reviewed: 2026-11-13. Each item has a suggested action. Items marked **(dec
 
 | # | Item | Evidence | Suggested action |
 |---|---|---|---|
-| A1 | **KV cache may be double-counted when replicas > 1.** `computeMemory` sizes the KV for *all* `concurrentUsers` into one replica. Sharding then picks TP from that total (`minGpus = ceil(vramTotalGb / gpuVram)`). `computeCapacity` then multiplies replicas on top of it. Large-concurrency projects are likely oversized. This also contradicts `docs/sizing-math.md:70`, which uses `max_concurrent_in_flight`, not total users. Not yet confirmed by a test run: `node_modules` is not installed in the WSL checkout. | `lib/sizing/memory.ts` (`kvTotal = kvPerRequest * concurrentUsers`), `lib/sizing/sharding.ts:47`, `lib/sizing/capacity.ts` | Size KV per replica from in-flight sequences per replica (max batch), not total users. Add a regression test with a high-concurrency fixture. Propose the matching change to `docs/sizing-math.md` §2/§6 first. |
+| A1 | **KV cache is double-counted when replicas > 1 (confirmed 2026-11-15).** Probe on the end-to-end fixture (Llama-70B FP16, H100, 8k context): 10 users → 12 GPUs; 100 → 48; **1,000 → 2,736 GPUs** (48 GPUs/replica holding 2.7 TB KV for all users × 57 replicas, i.e. ~18 users per replica actually served). `computeMemory` sizes the KV for *all* `concurrentUsers` into one replica. Sharding then picks TP from that total (`minGpus = ceil(vramTotalGb / gpuVram)`). `computeCapacity` then multiplies replicas on top of it. Large-concurrency projects are likely oversized. This also contradicts `docs/sizing-math.md:70`, which uses `max_concurrent_in_flight`, not total users.  | `lib/sizing/memory.ts` (`kvTotal = kvPerRequest * concurrentUsers`), `lib/sizing/sharding.ts:47`, `lib/sizing/capacity.ts` | Size KV per replica from in-flight sequences per replica (max batch), not total users. Add a regression test with a high-concurrency fixture. Propose the matching change to `docs/sizing-math.md` §2/§6 first. |
 | A2 | The KV per request uses the full `contextLength` (max), not the average prompt + output tokens. | `lib/sizing/memory.ts` | Use avg in + out for capacity and max for the single-request fit check. |
 | A3 | A single global efficiency constant (`DEFAULT_MBU = 0.70`), with no per-engine, per-GPU, or per-precision factors. | `lib/sizing/decode.ts:9` | Needed before "validate my deployment" can be trusted. See proposal Stage 2. |
 | A4 | GPU count is only ever an *output*. There is no path to "given N GPUs, what fits / what concurrency?" | `lib/sizing/capacity.ts` | Inverse path. See proposal Stage 1. |
@@ -35,6 +35,15 @@ Last reviewed: 2026-11-13. Each item has a suggested action. Items marked **(dec
 | C6 | `package.json` name is `model-sizing-app-tmp`. | Rename to `ml-sizer` or `model-sizing-app`. |
 | C7 | **Line-ending churn:** 258 files show as modified, but `git diff --ignore-cr-at-eol` is empty. It is pure CRLF/LF noise from editing on `/mnt/c` under WSL. | Add `.gitattributes` (`* text=auto eol=lf`), then `git add --renormalize .` in a dedicated commit. |
 | C8 | Phase-plan files 1–4 cover phases that are all complete (~1,200 lines). | Archive them under `phase_plan/archive/`, or summarise them into the CHANGELOG **(decide)**. |
+
+## F. Found in the P13.19 smoke test (2026-11-15)
+
+| # | Item | Suggested action |
+|---|---|---|
+| F1 | **No way to un-deprecate a catalog row** in the UI or `lib/catalogs/admin.ts` (deprecate only). The PRD doesn't specify it either. | Add "Restore" next to deprecated rows (shown with "Show deprecated") for all four catalogs. |
+| F2 | Add Server with a single GPU configuration still demands "Mark one GPU configuration as default". | Auto-mark the only configuration as default. |
+| F3 | User-added servers show the vendor in lowercase ("dell") while seed rows show "Dell": the form stores the enum value, the seed stores the display name. | Normalise on save or map enum → label on display. |
+| F4 | Dev build logs "A Node.js module is loaded ('path') which is not supported in the Edge Runtime" for `instrumentation.ts` on every compile. Harmless (the code is guarded by `NEXT_RUNTIME !== "edge"`) but noisy. | Move the Node-only code into `instrumentation-node.ts` imported under the runtime guard, per the Next.js 16 instrumentation docs. |
 
 ## D. Product open questions (carried over from PRD §12.1)
 

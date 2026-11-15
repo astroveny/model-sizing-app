@@ -34,7 +34,7 @@ Rough size: ~19k lines of TS/TSX (app 3.2k, components 7.9k, lib 6.8k, tests 1.6
 
 These matter most for the "validate my deployment" goal (details in `vault/open-items.md` §A):
 
-1. **Likely KV cache double-counting.** `docs/sizing-math.md` defines the KV total as `kv_per_request × max_concurrent_in_flight` (per replica). The code passes `concurrentUsers` (total) instead, so all users' KV lands in *one* replica's memory (which drives TP/PP), and then replicas are multiplied on top. Hand estimate for Llama-70B FP16 with 8k context: ~2.7 GB KV per request → 1,000 users ≈ 2.7 TB in a single replica. Confirm with a high-concurrency test before fixing.
+1. **Likely KV cache double-counting.** `docs/sizing-math.md` defines the KV total as `kv_per_request × max_concurrent_in_flight` (per replica). The code passes `concurrentUsers` (total) instead, so all users' KV lands in *one* replica's memory (which drives TP/PP), and then replicas are multiplied on top. Hand estimate for Llama-70B FP16 with 8k context: ~2.7 GB KV per request → 1,000 users ≈ 2.7 TB in a single replica. **Confirmed 2026-11-15:** at 1,000 users the engine sizes 2,736 H100s (48 per replica × 57 replicas).
 2. **KV per request uses the max context.** The capacity math should use average in + out tokens. The max context is for the fit check only.
 3. **One global `MBU = 0.70`.** It does not vary by engine, GPU or precision. Validation accuracy is limited by this *data*, not by code.
 4. **GPU count is output-only.** There is no inverse "given this hardware, what fits?" path.
