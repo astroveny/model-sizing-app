@@ -216,6 +216,8 @@
 
 ## Future phases (v2+)
 
+> **Superseded 2026-11-15** by [phase_plan_6.md](./phase_plan_6.md) (Phases 14–22). Fine-tuning and training are deferred (decision D1); the other items remain on the roadmap.
+
 Not assigned step IDs yet — will be enumerated when scoped.
 
 - **Phase 14** — Fine-tuning workload module (LoRA, QLoRA, full FT sizing)

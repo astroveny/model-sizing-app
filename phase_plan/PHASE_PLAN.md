@@ -13,7 +13,8 @@
 | [phase_plan_2.md](./phase_plan_2.md) | Phase 3 — Build Section · Phase 4 — RFI · Phase 5 — Export |
 | [phase_plan_3.md](./phase_plan_3.md) | Phase 6 — Polish & LLM Expansion · Phase 7 — UX Redesign · Phase 8 — Bug Fixes |
 | [phase_plan_4.md](./phase_plan_4.md) | Phase 9 — Build Report Export · Phase 10 — LLM Settings · Phase 11 — UX Polish Round 2 |
-| [phase_plan_5.md](./phase_plan_5.md) | Phase 12 — Server & BoM Override · Phase 13 — Dynamic Catalogs + UX Additions · Future phases · Troubleshooting · Revision log |
+| [phase_plan_5.md](./phase_plan_5.md) | Phase 12 — Server & BoM Override · Phase 13 — Dynamic Catalogs + UX Additions · Future phases (superseded) · Troubleshooting · Revision log |
+| [phase_plan_6.md](./phase_plan_6.md) | Phases 14–22 — Platform Advisor (proposed 2026-11-15; Phases 14–15 detailed) |
 
 ---
 
@@ -34,9 +35,18 @@
 | 10 | LLM Settings & Multi-Model Routing | ☑ done |
 | 11 | UX Polish Round 2 | ☑ done |
 | 12 | Server & BoM Override | ☑ done |
-| 13 | Dynamic Catalogs + UX Additions | ☐ not started |
+| 13 | Dynamic Catalogs + UX Additions | ◐ P13.1–P13.18 done; P13.19 smoke test open |
+| 14 | Foundation: clean-up, engine correctness, simplification | ☐ proposed |
+| 15 | Two-phase app shell + stack catalog | ☐ proposed |
+| 16 | Inference validation (T0/T1 + T5) | ☐ proposed |
+| 17 | Integration graph + add-on suggestions | ☐ proposed |
+| 18 | Infra + model platform validation | ☐ proposed |
+| 19 | Measurements (bench-LLM) + eval + calibration | ☐ proposed |
+| 20 | AI gateway (Kong first) | ☐ proposed |
+| 21 | RAG, agents, applications + cross-cutting | ☐ proposed |
+| 22 | Engineering report + drift | ☐ proposed |
 
-**Next step:** [P8.20 — ExplainBox routing regression](./phase_plan_3.md#-p820--explainbox-routing-regression)
+**Next step:** [P13.19 — Smoke test](./phase_plan_5.md#-p1319--smoke-test), then [P14.1 — Apply PRD v0.6](./phase_plan_6.md#-p141--apply-prd-v06) (needs owner approval of the v0.6 addendum)
 
 ---
 
@@ -49,7 +59,7 @@
 ## Purpose & conventions
 
 > **Purpose:** Step-by-step build plan with stable numeric identifiers. Reference any step as `P{phase}.{step}` (e.g., `P2.4`) when editing, updating, or troubleshooting.
-> **Companion docs:** [PRD.md](./PRD.md) §9 (phased delivery), [README.md](./README.md) (user-facing), [docs/sizing-math.md](./docs/sizing-math.md).
+> **Companion docs:** [PRD.md](../vault/explanation/PRD.md) §9 (phased delivery), [README.md](../README.md) (user-facing), [docs/sizing-math.md](../docs/sizing-math.md).
 > **Status:** Living document. Steps can be re-ordered within a phase but IDs remain stable once assigned.
 
 ### Working conventions

@@ -42,7 +42,7 @@
 
 Guides you through discovery, RFP/RFI analysis, and architecture build-out across four stack layers — Hardware, Infrastructure Platform, Model Platform, and Application — and produces a shareable sizing proposal (PDF, Word, JSON BoM).
 
-> 📄 See [PRD.md](./PRD.md) for the full product requirements, data model, sizing formulas, and phased delivery plan.
+> 📄 See [PRD.md](./vault/explanation/PRD.md) for the full product requirements, data model, sizing formulas, and phased delivery plan.
 
 ---
 
@@ -200,7 +200,7 @@ volumes:
 [Back to ToC](#model-sizing-app)
 ```
 ml-sizer/
-├── PRD.md                  # product requirements (living document — read this)
+├── vault/                  # PRD (explanation/), CHANGELOG + decisions (decisions/), open-items.md
 ├── README.md               # this file
 ├── Dockerfile              # multi-stage build
 ├── docker-compose.yml      # local/team deployment
@@ -217,7 +217,7 @@ ml-sizer/
 └── docs/                   # deeper docs (sizing-math.md, how to extend catalogs)
 ```
 
-See PRD.md §10 for the full file-level responsibility breakdown.
+See `vault/explanation/PRD.md` §10 for the full file-level responsibility breakdown.
 
 ---
 
@@ -338,7 +338,7 @@ Some Discovery fields are required before sizing can run. The Build section list
 ## Contributing
 
 This is an internal tool. Before adding features:
-1. Read `PRD.md` — especially §3 (scope) and §9 (phases).
+1. Read `vault/explanation/PRD.md` — especially §3 (scope) and §9 (phases).
 2. Propose PRD changes in a PR before writing code for anything non-trivial.
 3. Keep the sizing engine pure (no I/O, no randomness) — tests depend on it.
 4. Every LLM prompt lives in `lib/llm/prompts/` with a version string.
@@ -353,8 +353,9 @@ Internal / proprietary. Not for redistribution.
 
 ## Links
 [Back to ToC](#model-sizing-app)
-- **[PRD.md](./PRD.md)** — full product requirements, data model, formulas, phases
+- **[PRD.md](./vault/explanation/PRD.md)** — full product requirements, data model, formulas, phases
+- **[CHANGELOG.md](./vault/decisions/CHANGELOG.md)** — change history; dated decision records live alongside it in `vault/decisions/`
 - **[docs/sizing-math.md](./docs/sizing-math.md)** — formula derivations + citations
 - **[docs/adding-a-gpu.md](./docs/adding-a-gpu.md)** — extending the GPU catalog
 - **[docs/adding-explain-content.md](./docs/adding-explain-content.md)** — authoring Explain & Example content
-- **[docs/llm-provider-guide.md](./docs/llm-provider-guide.md)** — adding a new LLM provider
+- **[docs/llm-provider-guide.md](./docs/llm-provider-guide.md)** — adding a new LLM provider

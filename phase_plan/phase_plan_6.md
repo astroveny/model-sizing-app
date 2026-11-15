@@ -1,0 +1,230 @@
+# Phase Plan 6: Phases 14–22 (Platform Advisor)
+
+> **Status:** Proposed 2026-11-15. Phases 14 and 15 are detailed. Phases 16–22 have goals, exit criteria and step outlines; each one gets detailed steps when it starts.
+> **Refs:** PRD v0.6 addendum [`vault/decisions/2026-11-15-prd-v0.6-platform-advisor.md`](../vault/decisions/2026-11-15-prd-v0.6-platform-advisor.md) (cited below as "v0.6 §…"). Decisions D1–D10 are in [`vault/decisions/2026-11-13-proposal-simplify-and-ai-platform-stack.md`](../vault/decisions/2026-11-13-proposal-simplify-and-ai-platform-stack.md).
+> **Gate:** P14.1 applies the v0.6 addendum to the PRD. It needs owner approval of the addendum first.
+
+---
+
+## Phase 14 — Foundation: clean-up, engine correctness, simplification
+
+**Goal:** Remove dead weight, fix the KV sizing, and simplify exports and LLM routing so later phases add modules instead of touching everything.
+
+**Exit criteria:** Typecheck, lint and tests green. No dead files from `vault/open-items.md` §B. KV sized per replica with regression tests. One `ReportModel` behind all exports. LLM features fall back to a default model. `Finding` type in place.
+
+### ☐ P14.1 — Apply PRD v0.6
+- **Action:** After owner approval, apply the v0.6 addendum section by section to `vault/explanation/PRD.md`; add the revision-log row; mark the addendum "applied".
+- **Deliverable:** updated PRD
+- **Verify:** every A.x section is reflected in the PRD; addendum status = applied
+- **Refs:** v0.6 all
+
+### ☐ P14.2 — Repo hygiene
+- **Action:**
+  - Add `.gitattributes` (`* text=auto eol=lf`) and renormalise in a dedicated commit (open-items C7).
+  - Delete stale `.TODO` markers next to real files (B4), `components/TabBar.tsx` (B3), `STRUCTURE.md` (B5).
+  - Rename the `package.json` name (C6); refresh the README model id / Node version (C5).
+  - Fix the `phase_plan/PHASE_PLAN.md` status table (C1).
+- **Deliverable:** clean tree
+- **Verify:** `git status` clean after renormalise commit; `npm run typecheck && npm run lint && npm test` green
+- **Refs:** open-items B3–B5, C1, C5–C7
+
+### ☐ P14.3 — Remove dead catalog JSON + fix docs
+- **Action:** Delete `data/gpus.json`, `data/servers.json`, `data/models.json`. Update README "Extending the tool". Propose the `docs/adding-a-gpu.md` change in chat (protected doc), then apply.
+- **Deliverable:** files removed; docs point to Settings → Catalogs / `data/seed/`
+- **Verify:** grep finds no reference to the removed files; app boots; catalogs load
+- **Refs:** open-items B1
+
+### ☐ P14.4 — Move `server-catalog.ts` out of the pure engine
+- **Action:** Move `lib/sizing/server-catalog.ts` to `lib/catalogs/server-catalog.ts`; update imports.
+- **Verify:** no file under `lib/sizing/` imports `lib/db` or `lib/catalogs/index`; typecheck green
+- **Refs:** open-items B6
+
+### ☐ P14.5 — Engine snapshot tests
+- **Action:** Write the 5 missing sizing tests (memory, prefill, decode, capacity, llm provider) and delete their `.TODO` files. Add a snapshot test of `computeSizing` over all fixtures in `tests/fixtures/sample-projects.json`, plus a high-concurrency fixture (Llama-70B FP16, 1,000 users).
+- **Deliverable:** tests + committed snapshots (pre-fix baseline)
+- **Verify:** `npm test` green
+- **Refs:** open-items A5
+
+### ☐ P14.6 — KV per replica + avg-context capacity
+- **Action:**
+  - Propose the `docs/sizing-math.md` §2/§6 change in chat first.
+  - `memory.ts`: KV total per replica = KV per sequence × in-flight sequences per replica; capacity uses avg prompt + output tokens; the single-request fit check uses max context.
+  - Update snapshots with a reviewed diff; record the before/after for the high-concurrency fixture in the CHANGELOG.
+- **Verify:** regression test: raising `concurrentUsers` 10 → 1,000 grows replicas, not TP/PP per replica beyond what one replica's batch needs
+- **Refs:** v0.6 A.7 §7.1; open-items A1, A2
+
+### ☐ P14.7 — `Finding` / `Rule` types
+- **Action:** Create `lib/stack/types.ts` (`Finding`, `Rule`, `TierStatus`). Convert engine notes to `Finding[]` at the boundary; Build page `EngineNotes` renders findings.
+- **Verify:** Build page shows the same notes; typecheck green
+- **Refs:** v0.6 A.4
+
+### ☐ P14.8 — Unified `ReportModel`
+- **Action:** `lib/export/report-model.ts` extracts once from project + sizing + overrides; Proposal PDF, DOCX, JSON BoM and Build Report PDF/MD render from it. Remove the duplicate logic in `build-bom-export.ts` / `build-report-extract.ts`.
+- **Verify:** existing export tests green; the 5 outputs for the fixture project match the pre-change outputs (apart from intended fixes)
+- **Refs:** v0.6 A.6 §6.4; D3
+
+### ☐ P14.9 — Remove unused export routes
+- **Action:** Delete `app/api/export/pdf`, `app/api/export/build-report-pdf`, `app/api/export/bom` (and their `.TODO`s).
+- **Verify:** grep finds no caller; all Export page buttons work
+- **Refs:** open-items B2; D3
+
+### ☐ P14.10 — LLM routing: default + override
+- **Action:** `settings_kv.llm.defaultModelId`; routing = feature override → default → error only if no model exists. Settings page: "Default model" selector; per-feature override optional, non-exclusive. Migration: the current single model (if any) becomes the default.
+- **Verify:** unassigned feature uses the default; no 503 `FEATURE_UNASSIGNED` when a default exists; settings tests green
+- **Refs:** v0.6 A.8; D3
+
+### ☐ P14.11 — Browser-storage call sites
+- **Action:** Wrap the 4 localStorage/sessionStorage call sites in try/catch with a safe default.
+- **Verify:** app works with storage blocked (private window)
+- **Refs:** D4
+
+### ☐ P14.12 — Smoke test
+- **Action:** Full Pre-sales flow on the fixture project; all exports; LLM features with only a default model configured.
+- **Deliverable:** CHANGELOG entry
+- **Refs:** Phase 14 exit criteria
+
+---
+
+## Phase 15 — Two-phase app shell + stack catalog
+
+**Goal:** Split the app into Pre-sales and Platform Engineering, import the AI-platform stack catalog, and let a project record its stack with per-tier status.
+
+**Exit criteria:** A project can be promoted with a frozen baseline, or created directly in Platform Engineering. The stack picker shows AI-platform tiers/layers/components filtered by deploy posture. Variant YAML export renders in AI-platform (`make md CUSTOMER=…`) without errors.
+
+### ☐ P15.1 — Schema + store
+- **Action:** Drizzle migration: `projects.phase`, `baseline_json`, `stack_json`; tables `stack_catalog`, `measurements`, `eval_results`, `perf_profiles`. Zustand: `phase`, `baseline`, `stack` slices with autosave.
+- **Verify:** migrate on a copy of an existing DB; old projects load as `pre-sales`
+- **Refs:** v0.6 A.4, A.5
+
+### ☐ P15.2 — Import AI-platform `stack.yaml`
+- **Action:** `lib/stack/catalog.ts`: parse and validate `stack.yaml` (tiers → layers → components, `deploy`, `major`, cross-cutting); store with `meta.version`. Settings → Catalogs → "AI-platform stack": upload, show version, diff against the current import. Ship a copy in `data/seed/ai-platform-stack.yaml` for first boot.
+- **Verify:** imports `training/AI-platform/spec/stack.yaml` (8 tiers, ~300 components); re-import of the same version is a no-op
+- **Refs:** v0.6 A.6 §6.8; D9
+
+### ☐ P15.3 — Sidebar grouping + new-project choice
+- **Action:** Sidebar groups Pre-sales / Platform Engineering; "New project" offers both starting phases.
+- **Verify:** navigation for both kinds of project; no regression in Pre-sales nav
+- **Refs:** v0.6 A.6 §6.0
+
+### ☐ P15.4 — Promote to Platform Engineering
+- **Action:** Button on Build and Export; freeze discovery + sizing + BoM into `baseline`; pre-fill the stack (GPU/server → T0, engine → T5, gateway need → T7); banner when pre-sales data changes after promotion.
+- **Verify:** baseline unchanged after editing Discovery; stack pre-filled
+- **Refs:** v0.6 A.6 §6.7
+
+### ☐ P15.5 — Stack page
+- **Action:** Tier → layer → component picker; deploy-posture filter; status per tier and per layer (`in-scope` / `managed-externally` / `not-used`).
+- **Verify:** air-gapped posture hides public-only components; layer status overrides tier status
+- **Refs:** v0.6 A.6 §6.8
+
+### ☐ P15.6 — Variant YAML export
+- **Action:** `lib/stack/variant-export.ts` (pure): `include_deploy`, `select` per layer, `not_in_scope` for not-used tiers/layers. Download from the Stack page.
+- **Verify:** unit tests; exported file renders with `make md CUSTOMER=<dir>/<file>` in AI-platform (manual check, read-only on that repo)
+- **Refs:** v0.6 A.6 §6.8; D9
+
+### ☐ P15.7 — Quick Sizing merge decision
+- **Action:** With the new shell in place, decide: keep Quick Sizing, or make it "Discovery pre-filled with defaults". Record a decision in `vault/decisions/`.
+- **Refs:** D3
+
+### ☐ P15.8 — Smoke test
+- **Action:** Pre-sales project → promote → stack → export variant; standalone Platform Engineering project → stack → export variant.
+- **Deliverable:** CHANGELOG entry
+
+---
+
+## Phase 16 — Inference validation (T0/T1 + T5)
+
+**Goal:** "Does this deployment fit and meet its SLOs?" for a specific hardware + engine + config.
+**Exit criteria:** Paste a vLLM command + GPU type → correct fit / KV headroom / max concurrency / SLO margin per workload preset, as findings.
+
+Step outline:
+- P16.1 Workload presets from bench-LLM workloads + default SLOs (v0.6 §7.12)
+- P16.2 Engine inverse path (v0.6 §7.8) with tests
+- P16.3 HF `config.json` parser
+- P16.4 Engine-args parser (vLLM, SGLang, TensorRT-LLM)
+- P16.5 Validate page: setup forms for T0/T1/T5 + "Import config"
+- P16.6 T0/T1 hardware rules
+- P16.7 T5 inference-engine rules
+- P16.8 Model × hardware fit matrix
+- P16.9 Smoke test
+
+## Phase 17 — Integration graph + add-on suggestions
+
+**Goal:** Selected components are checked for integration; missing pieces produce add-on suggestions.
+**Exit criteria:** For the ~25 inference-path components, unmet `requires` produce findings and posture-filtered suggestions; the drift test against the imported catalog passes.
+
+Step outline:
+- P17.1 Interface vocabulary + overlay data (v0.6 §7.11)
+- P17.2 Overlay-vs-catalog drift test
+- P17.3 Integration checks (pure) + tests
+- P17.4 Pattern-driven recommendations (multi-tenant → metering / token limits; RAG → embeddings + vector store + reranker)
+- P17.5 Integrations page; one-click "add to stack"
+- P17.6 Smoke test
+
+## Phase 18 — Infra + model platform validation (T1/T2 + T4/T5)
+
+**Goal:** Cluster, tenancy, scheduling, serving-platform and autoscaling checks.
+**Exit criteria:** A K8s manifest / Helm values import produces T1/T2/T5 findings; engine ↔ driver/CUDA/ROCm compatibility is checked.
+
+Step outline:
+- P18.1 Serving-engine catalog + feature-support matrix + version compatibility
+- P18.2 K8s manifest / Helm values parser
+- P18.3 T1/T2 rules (GPU operator, requests vs TP, `/dev/shm`, topology, MIG/time-slicing, isolation, DCGM)
+- P18.4 T4/T5 platform rules (autoscaling signal, cold start, probes, rollout, registry, multi-LoRA)
+- P18.5 Smoke test
+
+## Phase 19 — Measurements (bench-LLM) + eval (lm-eval) + calibration
+
+**Goal:** Reference vs predicted vs measured, per environment; quality check of the served config.
+**Exit criteria:** A real bench-LLM results directory imports; SLO verdicts match bench-LLM `summarize.py`; predictions on golden fixtures within the agreed tolerance; an lm-eval result produces accuracy-delta findings.
+
+Step outline:
+- P19.1 Tokenizer / HF repo id on LLM-model catalog entries
+- P19.2 bench-LLM target + suite generator (direct and gateway)
+- P19.3 Report importer (GuideLLM 0.8.1 report JSON + host.json) with fixtures from bench-LLM lab results
+- P19.4 SLO verdict parity test against `summarize.py` output
+- P19.5 Public reference profiles (cited) in `perf_profiles`
+- P19.6 Calibration: per-environment factors from direct runs, excluding client-bottleneck runs
+- P19.7 Measurements page: reference / predicted / measured, environment comparison findings
+- P19.8 lm-eval command generator + results importer + findings
+- P19.9 Smoke test
+
+## Phase 20 — AI gateway (Kong first, T7)
+
+**Goal:** Gateway sizing and Kong configuration checks, with measured overhead.
+**Exit criteria:** A decK `kong.yaml` import produces findings; gateway overhead from matched direct/gateway runs is in the latency budget.
+
+Step outline:
+- P20.1 Gateway sizing (RPS, concurrent streams, token throughput)
+- P20.2 decK `kong.yaml` parser
+- P20.3 Kong rules (AI proxy upstreams, auth, token rate limits vs measured TPM, timeouts vs p95 end-to-end, streaming, optional semantic cache / prompt guard / metrics). Verify plugin names against the deployed Kong version
+- P20.4 Generic gateway rules for other gateways
+- P20.5 Gateway overhead + feed-down (cache hit rate, routing split → T5 demand)
+- P20.6 Smoke test
+
+## Phase 21 — RAG, agents, applications + cross-cutting (T3/T6/T7)
+
+**Goal:** Application-side checks and light RAG sizing.
+**Exit criteria:** A RAG project produces context-budget, vector-store and embedding-throughput findings; cross-cutting checks run.
+
+Step outline:
+- P21.1 RAG context-budget rule (system + chunks + history ≤ `max_model_len`)
+- P21.2 Vector-store and embedding-throughput sizing
+- P21.3 Agent / MCP gateway rules
+- P21.4 Cross-cutting rules (TLS, secrets, metrics/alerts, cost per 1M tokens)
+- P21.5 Smoke test
+
+## Phase 22 — Engineering report + drift
+
+**Goal:** One report of the whole stack, against the pre-sales baseline.
+**Exit criteria:** Engineering report (PDF / MD / DOCX) with tier scorecard, findings, integration gaps, measurements, eval deltas and baseline drift.
+
+Step outline:
+- P22.1 Drift computation (as-built vs baseline) + findings
+- P22.2 Scorecard per tier (skipped tiers listed)
+- P22.3 Engineering report renderers on `ReportModel`
+- P22.4 Smoke test + CHANGELOG + README update
+
+---
+
+## Deferred (D1)
+Fine-tuning module, training module, additional accelerators (Gaudi, Trainium, TPU), IaC/Helm export, live pricing via MCP, multi-region & DR.

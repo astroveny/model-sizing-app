@@ -1,0 +1,49 @@
+# Open Items
+
+Last reviewed: 2026-11-13. Each item has a suggested action. Items marked **(decide)** need an owner decision first.
+
+## A. Correctness: sizing engine
+
+| # | Item | Evidence | Suggested action |
+|---|---|---|---|
+| A1 | **KV cache may be double-counted when replicas > 1.** `computeMemory` sizes the KV for *all* `concurrentUsers` into one replica. Sharding then picks TP from that total (`minGpus = ceil(vramTotalGb / gpuVram)`). `computeCapacity` then multiplies replicas on top of it. Large-concurrency projects are likely oversized. This also contradicts `docs/sizing-math.md:70`, which uses `max_concurrent_in_flight`, not total users. Not yet confirmed by a test run: `node_modules` is not installed in the WSL checkout. | `lib/sizing/memory.ts` (`kvTotal = kvPerRequest * concurrentUsers`), `lib/sizing/sharding.ts:47`, `lib/sizing/capacity.ts` | Size KV per replica from in-flight sequences per replica (max batch), not total users. Add a regression test with a high-concurrency fixture. Propose the matching change to `docs/sizing-math.md` §2/§6 first. |
+| A2 | The KV per request uses the full `contextLength` (max), not the average prompt + output tokens. | `lib/sizing/memory.ts` | Use avg in + out for capacity and max for the single-request fit check. |
+| A3 | A single global efficiency constant (`DEFAULT_MBU = 0.70`), with no per-engine, per-GPU, or per-precision factors. | `lib/sizing/decode.ts:9` | Needed before "validate my deployment" can be trusted. See proposal Stage 2. |
+| A4 | GPU count is only ever an *output*. There is no path to "given N GPUs, what fits / what concurrency?" | `lib/sizing/capacity.ts` | Inverse path. See proposal Stage 1. |
+| A5 | 5 sizing test files are still `.TODO` (memory, prefill, decode, capacity, llm provider). | `tests/sizing/*.test.ts.TODO` | Write these before any engine refactor. Snapshot current outputs first. |
+
+## B. Dead code and stale files
+
+| # | Item | Evidence | Suggested action |
+|---|---|---|---|
+| B1 | `data/gpus.json`, `data/servers.json`, and `data/models.json` are not read by any code. The seed loader uses `data/seed/*.seed.json`. **README and `docs/adding-a-gpu.md` still tell users to edit `data/gpus.json`, which has no effect.** | grep of `app lib components tests` | Delete the three files. Fix README "Extending the tool" and propose a fix to `docs/adding-a-gpu.md` (it should point to the Settings → Catalogs UI or `data/seed/`). |
+| B2 | The `/api/export/pdf`, `/api/export/build-report-pdf` and `/api/export/bom` routes are no longer called from the UI. PDFs and BoM moved client-side in P12.9. | Only `docx` and `build-report-md` are called from `app/project/[id]/export/page.tsx` | Delete them, or keep them deliberately as a headless API **(decide)**. |
+| B3 | `components/TabBar.tsx` is orphaned since P7.14. | CHANGELOG P7.20 | Delete. |
+| B4 | 9 stale `.TODO` markers sit next to real files. | e.g. `lib/export/pdf.tsx.TODO`, `lib/db/audit.ts.TODO`, `app/api/export/*/route.ts.TODO` | Delete. |
+| B5 | `STRUCTURE.md` contains the original skeleton-unzip instructions and is no longer accurate. | | Delete, or fold one paragraph into README. |
+| B6 | `lib/sizing/server-catalog.ts` does DB I/O inside `lib/sizing/`, which by convention must be pure. | File header: "Server-only — imports … getDb" | Move it to `lib/catalogs/`. |
+
+## C. Documentation and process consistency
+
+| # | Item | Suggested action |
+|---|---|---|
+| C1 | ~~Phase-plan status table out of date~~ | **Closed 2026-11-15:** Phase 13 shown as ◐ (P13.19 open), next step updated, Phases 14–22 added. |
+| C2 | PRD §10 file tree still lists `PRD.md` / `CHANGELOG.md` at the repo root. | Propose a PRD edit (protected doc). |
+| C3 | PRD header still says "Draft v0.3", but the revision log is at v0.5. | Propose a PRD edit. |
+| C4 | ~~CLAUDE.md "No browser storage" vs 4 call sites~~ | **Closed 2026-11-15 (D4):** UI-only preferences may use browser storage; CLAUDE.md updated. Follow-up in P14: check that the 4 call sites wrap access in try/catch. |
+| C5 | README shows `ANTHROPIC_MODEL=claude-opus-4-7` and "Node 20". | Refresh the example model id and versions. |
+| C6 | `package.json` name is `model-sizing-app-tmp`. | Rename to `ml-sizer` or `model-sizing-app`. |
+| C7 | **Line-ending churn:** 258 files show as modified, but `git diff --ignore-cr-at-eol` is empty. It is pure CRLF/LF noise from editing on `/mnt/c` under WSL. | Add `.gitattributes` (`* text=auto eol=lf`), then `git add --renormalize .` in a dedicated commit. |
+| C8 | Phase-plan files 1–4 cover phases that are all complete (~1,200 lines). | Archive them under `phase_plan/archive/`, or summarise them into the CHANGELOG **(decide)**. |
+
+## D. Product open questions (carried over from PRD §12.1)
+
+1. Should projects be shareable as portable JSON bundles (export/import)?
+2. Templates: canned discovery starting points (e.g. "internal chatbot, 500 users")? *Quick Sizing partly covers this.*
+3. Network diagram in Build, or is the rack layout enough? *An ArchitectureDiagram SVG exists since P6.3.*
+4. "What-if" compare mode: two builds side by side (cost vs performance)?
+5. MoE handling in throughput lookup (sparse activation).
+
+## E. Decisions and open questions from the 2026-11-13 review
+
+See [decisions/2026-11-13-proposal-simplify-and-ai-platform-stack.md § Still open](./decisions/2026-11-13-proposal-simplify-and-ai-platform-stack.md#still-open).

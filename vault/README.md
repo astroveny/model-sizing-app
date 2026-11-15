@@ -1,0 +1,31 @@
+# Vault
+
+Project knowledge base. Code-adjacent docs (`docs/*.md`) and the build plan (`phase_plan/`) stay where they are. They are cited from source comments and CLAUDE.md.
+
+| Folder / file | What goes here |
+|---|---|
+| [`decisions/`](./decisions/) | Records of what changed and why: the CHANGELOG plus dated decision documents (PRD addenda, plan additions, proposals). File name pattern: `YYYY-MM-DD-<topic>.md`. |
+| [`explanation/`](./explanation/) | Explanations of features and technology: the PRD (scope, data model, sizing formulas, architecture). |
+| [`open-items.md`](./open-items.md) | Known gaps, inconsistencies, and open questions that still need an owner decision. |
+
+## decisions/
+
+| File | Status | Summary |
+|---|---|---|
+| [CHANGELOG.md](./decisions/CHANGELOG.md) | living | Step-by-step change history (P0.1 → P13.19) |
+| [2026-04-21-prd-v0.3-design-refresh.md](./decisions/2026-04-21-prd-v0.3-design-refresh.md) | applied to PRD v0.3 | Sidebar nav, landing page, onboarding, Build Report, Design System |
+| [2026-04-21-phase-plan-v0.3-phases-7-9.md](./decisions/2026-04-21-phase-plan-v0.3-phases-7-9.md) | applied to phase_plan | Phases 7 (UX), 8 (bugs + BoM pricing), 9 (Build Report) |
+| [2026-04-22-prd-v0.4a-bugfix-ux-polish.md](./decisions/2026-04-22-prd-v0.4a-bugfix-ux-polish.md) | applied to PRD v0.4a | Required/skippable fields, Quick Sizing, RFI apply flow, accessible text |
+| [2026-04-22-prd-v0.4b-llm-settings-bom-override.md](./decisions/2026-04-22-prd-v0.4b-llm-settings-bom-override.md) | applied to PRD v0.4b | Multi-model LLM routing, server/BoM overrides |
+| [2026-11-13-proposal-simplify-and-ai-platform-stack.md](./decisions/2026-11-13-proposal-simplify-and-ai-platform-stack.md) | **accepted 2026-11-15** | Complexity review, owner decisions D1–D6, Pre-sales / Platform Engineering split, per-layer validation catalog, Stages 0–8 (inference → AI gateway; fine-tune/training deferred), integration with GuideLLM bench, lm-eval, AI-platform stack and Kong (D7–D10) |
+| [2026-11-15-prd-v0.6-platform-advisor.md](./decisions/2026-11-15-prd-v0.6-platform-advisor.md) | **draft, awaiting review** | PRD v0.6 changes: two app phases, AI-platform taxonomy, validation catalog, integration graph, parsers, bench-LLM / lm-eval / Kong integration, KV fix, ReportModel, LLM default + override |
+
+The dated addenda are historical. Their content has already been merged into `explanation/PRD.md` (see PRD §14 Revision Log). Edit the PRD, not the addenda.
+
+## explanation/
+
+| File | Summary |
+|---|---|
+| [PRD.md](./explanation/PRD.md) | Product requirements: the source of truth (v0.5) |
+
+Related explanations outside the vault: [`docs/sizing-math.md`](../docs/sizing-math.md), [`docs/adding-a-gpu.md`](../docs/adding-a-gpu.md), [`docs/adding-explain-content.md`](../docs/adding-explain-content.md), [`docs/llm-provider-guide.md`](../docs/llm-provider-guide.md).
