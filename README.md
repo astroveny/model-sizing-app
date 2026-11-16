@@ -91,7 +91,7 @@ Pick one of:
 - ~2 GB disk, ~1 GB RAM for the container
 
 **Option B — Local Node.js**
-- Node.js 20 LTS or later
+- Node.js 22 LTS or later (Next.js 16 needs 20.9+; Node 20 is end-of-life)
 - npm 10+ (or pnpm/yarn)
 - ~1 GB disk
 
@@ -174,7 +174,7 @@ LLM_PROVIDER=anthropic              # or 'openai-compatible'
 
 # Anthropic (default)
 ANTHROPIC_API_KEY=sk-ant-...
-ANTHROPIC_MODEL=claude-opus-4-7     # or whichever you prefer
+ANTHROPIC_MODEL=claude-sonnet-5-5   # or whichever you prefer
 
 # OpenAI-compatible (Gemma, Kimi, Nemotron, Ollama, vLLM, TGI, etc.)
 OPENAI_COMPATIBLE_BASE_URL=https://api.example.com/v1
