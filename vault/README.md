@@ -18,7 +18,7 @@ Project knowledge base. Code-adjacent docs (`docs/*.md`) and the build plan (`ph
 | [2026-04-22-prd-v0.4a-bugfix-ux-polish.md](./decisions/2026-04-22-prd-v0.4a-bugfix-ux-polish.md) | applied to PRD v0.4a | Required/skippable fields, Quick Sizing, RFI apply flow, accessible text |
 | [2026-04-22-prd-v0.4b-llm-settings-bom-override.md](./decisions/2026-04-22-prd-v0.4b-llm-settings-bom-override.md) | applied to PRD v0.4b | Multi-model LLM routing, server/BoM overrides |
 | [2026-11-13-proposal-simplify-and-ai-platform-stack.md](./decisions/2026-11-13-proposal-simplify-and-ai-platform-stack.md) | **accepted 2026-11-15** | Complexity review, owner decisions D1–D6, Pre-sales / Platform Engineering split, per-layer validation catalog, Stages 0–8 (inference → AI gateway; fine-tune/training deferred), integration with GuideLLM bench, lm-eval, AI-platform stack and Kong (D7–D10) |
-| [2026-11-15-prd-v0.6-platform-advisor.md](./decisions/2026-11-15-prd-v0.6-platform-advisor.md) | **draft, awaiting review** | PRD v0.6 changes: two app phases, AI-platform taxonomy, validation catalog, integration graph, parsers, bench-LLM / lm-eval / Kong integration, KV fix, ReportModel, LLM default + override |
+| [2026-11-15-prd-v0.6-platform-advisor.md](./decisions/2026-11-15-prd-v0.6-platform-advisor.md) | **draft; A.4, A.6, A.7 approved 2026-11-16** | PRD v0.6 changes: two app phases, AI-platform taxonomy, validation catalog, integration graph, parsers, bench-LLM / lm-eval / Kong integration, KV fix, ReportModel, LLM default + override |
 
 The dated addenda are historical. Their content has already been merged into `explanation/PRD.md` (see PRD §14 Revision Log). Edit the PRD, not the addenda.
 

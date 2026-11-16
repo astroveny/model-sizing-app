@@ -198,7 +198,7 @@
 - **Deliverable:** integration + deployed smoke test
 - **Refs:** PRD §6.0.z
 
-### ☐ P13.19 — Smoke test
+### ☑ P13.19 — Smoke test
 - **Action:** End-to-end:
   1. Fresh DB (or clear tables): boot → confirm all seed rows loaded for servers, GPUs, LLM models, workload references
   2. Workload tab: references block visible at top
@@ -211,6 +211,7 @@
   9. Discovery dropdowns: reflect any catalog edits within one render cycle (no page reload needed)
 - **Deliverable:** CHANGELOG entry
 - **Refs:** PRD §8.6.8
+- **Result (2026-11-15):** passed. Not verified: Ask AI in modal, Extract from URL (no LLM configured), container build SHA. Findings F1–F4 in `vault/open-items.md`.
 
 ---
 

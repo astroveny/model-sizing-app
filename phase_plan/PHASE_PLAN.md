@@ -35,7 +35,7 @@
 | 10 | LLM Settings & Multi-Model Routing | ☑ done |
 | 11 | UX Polish Round 2 | ☑ done |
 | 12 | Server & BoM Override | ☑ done |
-| 13 | Dynamic Catalogs + UX Additions | ◐ P13.1–P13.18 done; P13.19 smoke test open |
+| 13 | Dynamic Catalogs + UX Additions | ☑ done |
 | 14 | Foundation: clean-up, engine correctness, simplification | ☐ proposed |
 | 15 | Two-phase app shell + stack catalog | ☐ proposed |
 | 16 | Inference validation (T0/T1 + T5) | ☐ proposed |
@@ -46,7 +46,7 @@
 | 21 | RAG, agents, applications + cross-cutting | ☐ proposed |
 | 22 | Engineering report + drift | ☐ proposed |
 
-**Next step:** [P13.19 — Smoke test](./phase_plan_5.md#-p1319--smoke-test), then [P14.1 — Apply PRD v0.6](./phase_plan_6.md#-p141--apply-prd-v06) (needs owner approval of the v0.6 addendum)
+**Next step:** [P14.1 — Apply PRD v0.6](./phase_plan_6.md#-p141--apply-prd-v06) (addendum sections A.4, A.6, A.7 approved 2026-11-16; A.1–A.3, A.5, A.8–A.10 awaiting review)
 
 ---
 
