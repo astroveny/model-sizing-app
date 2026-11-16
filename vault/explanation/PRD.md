@@ -1,16 +1,18 @@
 # ML/GenAI Deployment Sizing Tool — Product Requirements Document
 
 **Working name:** `ml-sizer`
-**Status:** Draft v0.3 — living document
+**Status:** v0.6 — living document
 **Owner:** Project owner (solo → small team)
-**Last updated:** 2026-04-21
+**Last updated:** 2026-11-16
 
 ---
 
 ## 1. Product Overview
 
 ### 1.1 What this is
-A local-first desktop/browser tool that helps the owner (and later their team) size and architect ML/GenAI deployments across four stack layers — **Hardware**, **Infrastructure Platform**, **Model Platform**, and **Application** — during client engagements. The tool guides users through discovery, RFP/RFI analysis, and architecture build-out, producing a ready-to-share sizing proposal.
+A local-first tool for **sizing, designing and validating AI inference platforms** across the full stack, from hardware up to the AI gateway and applications. It works in two phases (v0.6):
+- **Pre-sales:** discovery, RFP/RFI analysis, sizing and proposal across the four original layers (**Hardware**, **Infrastructure Platform**, **Model Platform**, **Application**), producing a ready-to-share sizing proposal.
+- **Platform Engineering:** record the as-built (or as-planned) stack, validate every in-scope tier against best practice and against measured performance, check that the selected components integrate, and report drift from the pre-sales baseline.
 
 ### 1.2 Why this exists
 Sizing ML/GenAI deployments is currently ad-hoc: spreadsheet math, tribal knowledge, and manual proposal writing. This tool codifies sizing logic, keeps data consistent across project phases, and produces professional deliverables (PDF, Word, JSON BoM) in a fraction of the time.
@@ -20,9 +22,14 @@ Sizing ML/GenAI deployments is currently ad-hoc: spreadsheet math, tribal knowle
 2. Ensure sizing consistency (no forgotten KV cache, no wrong quantization math).
 3. Give the owner a tool to *explain* concepts to customers new to model deployment — the tool is both internal and a discovery companion in client calls.
 4. Produce deliverables that look professional enough to attach to an RFP response.
+5. Tell an engineer whether a **specific deployment** (hardware + engine + config) meets its SLOs, with numbers, before and after it is built. *(v0.6)*
+6. Show whether the selected components **integrate**, and suggest the missing add-ons. *(v0.6)*
+7. Close the loop between **predicted, reference and measured** performance. *(v0.6)*
 
 ### 1.4 Non-goals (v1)
-- Not a benchmarking tool. We consume published benchmarks; we don't run them.
+- Not a load generator or eval harness. Performance tests run in **bench-LLM**; quality checks run in **lm-evaluation-harness**. This app generates their inputs and imports their outputs; it also cites published benchmarks as reference. *(v0.6)*
+- Not a diagram renderer. Stack diagrams are rendered by the **AI-platform** project from a variant file this app exports. *(v0.6)*
+- No fine-tuning or training sizing yet (deferred, D1).
 - Not a deployment/provisioning tool. We output specs and BoMs, not Terraform.
 - Not a multi-tenant SaaS product itself. Runs locally; exposed to the team via Docker.
 - Not a cost optimizer/marketplace. We estimate cost; we don't shop cloud providers.
@@ -32,8 +39,9 @@ Sizing ML/GenAI deployments is currently ad-hoc: spreadsheet math, tribal knowle
 ## 2. Users & Use Cases
 
 ### 2.1 Users
-- **Phase 1:** Owner (solo).
-- **Phase 2:** Small internal team (2–5 people), sharing a running instance via Docker on a shared host or individual local installs.
+- **Pre-sales / solution architects:** Pre-sales phase.
+- **Platform engineers / SREs:** Platform Engineering phase. *(v0.6)*
+- Same small-team deployment (2–5 people): Docker on a shared host or individual local installs, no auth.
 - **Not in scope:** External clients using the tool directly.
 
 ### 2.2 Primary use cases
@@ -55,20 +63,27 @@ Deployment pattern materially changes sizing (multi-tenancy overhead, isolation,
 
 ## 3. Scope
 
-### 3.1 In scope for v1
-- Workload type: **Inference only**
-- Layers: Hardware, Infra Platform, Model Platform, Application
+### 3.1 In scope (v0.6)
+- Workload type: **Inference only** (unchanged)
+- Two app phases: **Pre-sales** (Discovery, RFI, Build, Export) and **Platform Engineering** (Stack, Validate, Integrations, Measurements, Report)
+- Pre-sales layers: Hardware, Infra Platform, Model Platform, Application
+- Stack taxonomy for Platform Engineering: the **AI-platform tiers T0–T7 + cross-cutting**, imported from `spec/stack.yaml`
+- Per-tier validation catalog (§7.10), integration graph and add-on suggestions (§7.11)
+- Config parsers: HF `config.json`, vLLM / SGLang / TensorRT-LLM launch args, K8s manifests / Helm values, Kong decK `kong.yaml`
+- File-based integration: bench-LLM (generate targets/suites, import results), lm-evaluation-harness (generate command, import results), AI-platform (import catalog, export variant)
+- First-class gateway: **Kong AI Gateway**. Other gateways get generic checks only
 - Deployment targets: **On-prem primary, cloud secondary**
 - GPU catalog: **NVIDIA + AMD** (H100, H200, B200, A100, L40S, MI300X, MI325X)
-- Sections: Discovery, RFI, Build, Export
 - Explain & Example component across all sections
 - LLM integration: Anthropic primary, OpenAI-compatible adapter for Gemma/Kimi/Nemotron
-- Outputs: Dashboard view + PDF + Word + JSON BoM
+- Outputs: Dashboard view + PDF + Word + JSON BoM + Build Report + Engineering Report
 - Distribution: Docker image + docker-compose for local/team use
 
-### 3.2 Out of scope for v1 (roadmap)
-- Training workload sizing
-- Fine-tuning workload sizing (LoRA/QLoRA/full)
+### 3.2 Out of scope (roadmap)
+- Training workload sizing (deferred, D1)
+- Fine-tuning workload sizing (LoRA/QLoRA/full) (deferred, D1)
+- Running benchmarks or evals from inside the app (bench-LLM and lm-eval run them) *(v0.6)*
+- Editing AI-platform's `stack.yaml` from this app *(v0.6)*
 - Intel Gaudi, AWS Trainium/Inferentia, Google TPU
 - MCP integrations (planned Phase 6+)
 - Auth / multi-user / project sharing over network
@@ -378,6 +393,76 @@ type ConfiguredModel = {
 // }
 ```
 
+#### 5.1.x v0.6 additions
+
+```ts
+type ProjectPhase = 'pre-sales' | 'platform-engineering'
+
+type Project = {
+  // ...existing v0.5 fields...
+  phase: ProjectPhase                              // NEW v0.6, default 'pre-sales'
+  baseline?: SizingBaseline                        // NEW v0.6, set by "Promote to Platform Engineering"
+  stack?: ProjectStack                             // NEW v0.6, Platform Engineering only
+  measurements?: Measurement[]                     // NEW v0.6
+  evalResults?: EvalResult[]                       // NEW v0.6
+}
+
+type SizingBaseline = {
+  createdAt: string
+  discovery: DiscoveryState                        // frozen copy
+  sizing: SizingEngineResult                       // frozen copy
+  bom: BomExport                                   // frozen copy
+}
+
+type TierStatus = 'in-scope' | 'managed-externally' | 'not-used'
+
+type ProjectStack = {
+  catalogVersion: string                           // AI-platform stack.yaml meta.version at import time
+  deployPosture: DeployTarget[]                    // e.g. ['on-prem','air-gapped']
+  tiers: Record<TierId, { status: TierStatus }>    // 'tier0'…'tier7', 'cross_cutting'
+  layers: Record<LayerKey, {                       // 'tier5.inference_engines'
+    status?: TierStatus                            // overrides tier status
+    components: string[]                           // component names from stack.yaml
+    setup?: Record<string, unknown>                // as-built config (form or parser), schema per layer module
+  }>
+}
+
+type Measurement = {
+  id: string
+  source: 'bench-llm'
+  environment: 'lab' | 'test-dev' | 'production'
+  path: 'direct' | 'gateway'                       // from bench-LLM target.backend: llm-backend | ai-gw
+  setupRef: { gpuId: string; gpuCount: number; engine: string; engineVersion?: string; tp: number; quantization: string }
+  workload: string                                 // bench-LLM workload name
+  steps: { concurrency: number; ttftP50Ms: number; ttftP95Ms: number; itlP50Ms: number; itlP95Ms: number;
+           outputTps: number; requests: { ok: number; errored: number; incomplete: number } }[]
+  clientBottleneck: boolean                        // from <workload>.host.json warnings
+  importedAt: string
+  rawRef: string                                   // path of the imported report
+}
+
+type EvalResult = {
+  id: string
+  source: 'lm-eval'
+  servedConfig: string                             // e.g. 'GLM FP8 TP2'
+  referenceConfig: string                          // e.g. 'GLM BF16'
+  tasks: { task: string; metric: string; served: number; reference: number }[]
+  importedAt: string
+}
+
+type Finding = {
+  ruleId: string
+  tier: TierId | 'cross_cutting'
+  severity: 'pass' | 'info' | 'warn' | 'fail' | 'skipped' | 'insufficient-data'
+  message: string
+  evidence?: Record<string, number | string>
+  fix?: string
+  ref?: string
+}
+```
+
+`LlmFeatureId` routing changes (D3): one **default model** plus optional per-feature overrides. A feature without an override uses the default; the 503 `FEATURE_UNASSIGNED` path is removed (§8.5.3).
+
 ### 5.2 SQLite schema (Drizzle)
 
 ```
@@ -444,6 +529,31 @@ workload_references
    sort_order INTEGER, is_deprecated INTEGER DEFAULT 0,
    origin TEXT NOT NULL,
    created_at TEXT NOT NULL, updated_at TEXT NOT NULL)
+
+-- NEW v0.6
+projects       + phase TEXT DEFAULT 'pre-sales', baseline_json TEXT, stack_json TEXT
+
+measurements
+  (id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),
+   environment TEXT NOT NULL,        -- 'lab' | 'test-dev' | 'production'
+   path TEXT NOT NULL,               -- 'direct' | 'gateway'
+   payload_json TEXT NOT NULL, imported_at TEXT NOT NULL)
+
+eval_results
+  (id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),
+   payload_json TEXT NOT NULL, imported_at TEXT NOT NULL)
+
+stack_catalog
+  (version TEXT PRIMARY KEY, imported_at TEXT NOT NULL,
+   raw_yaml TEXT NOT NULL, parsed_json TEXT NOT NULL)
+
+perf_profiles
+  (id TEXT PRIMARY KEY, engine TEXT, gpu_id TEXT, precision TEXT, model_class TEXT,
+   source TEXT NOT NULL,             -- 'public' | 'measured'
+   environment TEXT,                 -- for measured: 'lab' | 'test-dev' | 'production'
+   mbu REAL, mfu REAL, citation TEXT)
+
+settings_kv    + key 'llm.defaultModelId'
 ```
 
 `description` is nullable text (free-form project description / notes).
@@ -478,12 +588,20 @@ The application uses a persistent **two-level left navigation sidebar** modeled 
 │    RFI                  │
 │    Build                │
 │    Export               │
+│  ─ Platform Engineering │  ← NEW v0.6, shown when phase = 'platform-engineering'
+│    Stack                │
+│    Validate             │
+│    Integrations         │
+│    Measurements         │
+│    Report               │
 │                         │
 │  (flex spacer)          │
 │                         │
 │  ⟨ Collapse ⟩           │  ← pinned bottom (theme toggle moved to top)
 └─────────────────────────┘
 ```
+
+**v0.6 grouping:** the project section is grouped into **Pre-sales** (Discovery · RFI · Build · Export, unchanged) and **Platform Engineering** (Stack · Validate · Integrations · Measurements · Report). The Platform Engineering group appears once `phase = 'platform-engineering'`. "New project" offers *Pre-sales* or *Platform Engineering (no pre-sales)*.
 
 #### 6.0.x ML Sizer home link
 
@@ -796,6 +914,10 @@ Plus a top-level summary: total GPUs, servers, power, rack units, capex, monthly
 - [ ] Exports reflect current store state (no stale data)
 - [ ] Export files named: `<project-name>-<export-type>-<YYYY-MM-DD>.<ext>`
 
+#### 6.4.z Unified ReportModel (v0.6, D3)
+- One extractor builds a `ReportModel`; Proposal PDF, DOCX, JSON BoM, Build Report PDF/MD and the Engineering Report (§6.12) are renderers of it.
+- Remove the unused `/api/export/pdf`, `/api/export/build-report-pdf` and `/api/export/bom` routes (PDFs and BoM are generated client-side since P12.9).
+
 #### 6.4.x BoM override UI (v0.4b)
 
 In the Build page → BoM table, each line item has:
@@ -903,6 +1025,37 @@ On LLM failure (rate limit, parse error, no response): silently fall back to rul
 - [ ] Resulting project is a normal project (editable, deletable, exportable)
 - [ ] LLM-assist active when `quick-sizing-assist` feature is assigned; falls back silently otherwise
 
+#### 6.6.7 Merge note (v0.6)
+The merge of Quick Sizing into "Discovery pre-filled with defaults" is re-evaluated in Phase 15 (D3).
+
+### 6.7 Promote to Platform Engineering (v0.6)
+- Button on Build and Export: freezes discovery + sizing + BoM into `baseline`, sets `phase`, and pre-fills the stack from the sizing (GPU, server, engine, gateway pattern).
+- Pre-sales sections stay readable; editing them after promotion shows a banner that the baseline is unchanged.
+
+### 6.8 Stack (v0.6)
+- Tier → layer → component picker from the imported AI-platform catalog, filtered by `deployPosture`.
+- Status per tier and per layer: `in-scope` / `managed-externally` / `not-used`.
+- **Export variant YAML** in AI-platform's format (`include_deploy`, `select`, `not_in_scope`) for diagram rendering there.
+- Catalog import: Settings → Catalogs → "AI-platform stack": upload `stack.yaml`, show version and diff against the current import.
+
+### 6.9 Validate (v0.6)
+- Per in-scope layer: setup form + "Import config" (parsers per §3.1).
+- Runs the validation catalog (§7.10) and shows findings grouped by tier, with counts per severity. `not-used` layers list as **skipped**, never pass; missing inputs show **insufficient data**.
+- Model × hardware fit matrix.
+
+### 6.10 Integrations (v0.6)
+- Integration graph of the selected components (provides / requires).
+- Unmet requirements as findings, with add-on suggestions filtered by deploy posture; one click adds a suggested component to the stack.
+
+### 6.11 Measurements (v0.6)
+- **Generate for bench-LLM:** target JSON (direct `llm-backend` and/or `ai-gw`), suite JSON from workload presets + SLOs, and the `tools/run.sh` command. No API keys, only the env-var name.
+- **Import:** a bench-LLM results directory (zip or individual `*.report.json` + `*.host.json`). The user confirms environment (suggested from the target name prefix) and the setup the run belongs to.
+- **View:** reference vs predicted vs measured per workload and concurrency step; SLO PASS / FAIL / NOT EVALUATED with bench-LLM `summarize.py` semantics; gateway overhead from matched direct/gateway runs.
+- **Eval:** generate an lm-eval command (served vs reference); import results; findings on accuracy delta.
+
+### 6.12 Engineering report (v0.6)
+- Scorecard per tier, findings, integration gaps, measurements and eval deltas, drift vs baseline. Uses the unified `ReportModel` (§6.4.z) for PDF / MD / DOCX. Links to bench-LLM customer findings rather than re-writing them.
+
 ---
 
 ## 7. Sizing Engine Specification
@@ -932,6 +1085,8 @@ vram_kv_total = kv_cache_per_request_gb * max_concurrent_in_flight
 vram_overhead = 0.15 * (vram_model + vram_kv_total)  // activations, fragmentation
 vram_total    = vram_model + vram_kv_total + vram_overhead
 ```
+
+**Correction (v0.6):** `max_concurrent_in_flight` is the number of sequences in flight **per replica** (max batch), not total concurrent users. The v0.5 code passes `concurrentUsers`, so KV is sized for every user inside each replica and then multiplied again by the replica count (open item A1). The fit check for a single request still uses the max `context_length`. A matching `docs/sizing-math.md` change is proposed separately in Phase 14 (P14.6).
 
 #### 7.1.2 Prefill phase (compute-bound)
 
@@ -1039,6 +1194,8 @@ total_gpus       = gpus_per_replica * replicas
 gpus_per_server = server_catalog[chosen_server].max_gpus
 servers         = ceil(total_gpus / gpus_per_server)
 ```
+
+**Correction (v0.6):** the KV used for capacity uses average prompt + output tokens per sequence; replicas, not TP/PP, absorb growth in concurrent users.
 
 ### 7.2 Reference sources
 
@@ -1157,6 +1314,24 @@ To illustrate the full flow:
 
 This worked example will live in `docs/sizing-math.md` alongside formula derivations.
 
+### 7.8 Inverse path (v0.6)
+Given a fixed setup (GPU × count, TP/PP/EP, precision, `max_model_len`, `max_num_seqs`, `gpu_memory_utilization`): weights fit → KV budget → max concurrent sequences → TTFT / ITL at that load → SLO margin → max sustainable throughput.
+
+### 7.9 Performance profiles (v0.6, D6)
+- Efficiency factors (MBU, MFU, overhead) keyed by engine × GPU × precision × model class, replacing the global `DEFAULT_MBU = 0.70`.
+- **Sources and precedence:** measured production → measured test-dev → public reference (cited) → generic default. Every derived number carries source, environment and confidence.
+- Calibration uses **direct** runs only, excluding runs flagged `clientBottleneck`.
+
+### 7.10 Validation catalog (v0.6)
+Rules per tier (T0–T7 + cross-cutting), each with `id`, severity logic, required inputs and reference. Initial set as listed in `vault/decisions/2026-11-13-proposal-simplify-and-ai-platform-stack.md`, Part 3 "Validation catalog per tier". Rules are data with pure evaluator functions in `lib/stack/rules/`. Rules for a `not-used` tier or layer return `skipped`.
+
+### 7.11 Integration graph (v0.6)
+- Interface vocabulary (~12): `openai-chat-api`, `openai-embeddings-api`, `rerank-api`, `mcp`, `prometheus-metrics`, `otel-traces`, `oidc`, `s3-object-store`, `k8s-gpu-resource`, `vector-store`, `kv-cache-store`, `model-registry`.
+- Overlay for ~25 inference-path components: `provides`, `requires`, `recommends` (conditional on deployment pattern), `notFor`. Keyed by `tier.layer` id + component name; a test fails if a key no longer exists in the imported catalog.
+
+### 7.12 Workload presets (v0.6)
+Presets = bench-LLM workloads (`short-chat-2k-512`, `standard-rag-8k-1k`, `agent-context-16k-1k`, `long-document-32k-2k`, `generation-heavy-2k-2k`) with default SLOs. Used by sizing, validation and generated bench suites.
+
 ---
 
 ## 8. LLM Provider Abstraction
@@ -1205,11 +1380,13 @@ See `ConfiguredModel` type in §5.1. Stored in `configured_models` table (§5.2)
 
 #### 8.5.2 LLM features (routable)
 
-Six features can be routed to a configured model (see `LlmFeatureId` in §5.1): `rfp-extract`, `rfi-draft-response`, `explain-field`, `explain-sizing`, `build-report-summary`, `quick-sizing-assist`.
+Seven features can be routed to a configured model (see `LlmFeatureId` in §5.1): `rfp-extract`, `rfi-draft-response`, `explain-field`, `explain-sizing`, `build-report-summary`, `quick-sizing-assist`, `catalog-extract` (v0.5).
 
-#### 8.5.3 Exclusive assignment
+#### 8.5.3 Default model + optional override (v0.6, D3)
 
-A feature is assigned to **at most one model**. UI enforces this: checking a feature on Model A disables that checkbox on all other models. A feature with no model assigned is **disabled in the app** — relevant buttons grey out with tooltip "Configure a model for [feature] in Settings."
+One configured model is the **default** (`settings_kv` key `llm.defaultModelId`). Each feature may have an **optional override** pointing at another model; overrides are not exclusive. A feature without an override uses the default. Features are disabled in the app only when **no model is configured at all** — buttons then grey out with tooltip "Configure a model in Settings." *(Replaces the v0.4b exclusive-assignment rule.)*
+
+Config parsers (§3.1) are deterministic; the LLM is only an optional fallback for unrecognised config formats, and its results are always confirmed by the user.
 
 #### 8.5.4 Clear per model
 
@@ -1226,13 +1403,15 @@ Each model row has a "Clear assignments" button that releases all features assig
 Replaces v0.4a stub. Layout:
 - "Configured Models" section — list with "+ Add Model" button
 - Each model row (expandable): label, provider, model id, API key field, feature checkboxes, "Test Connection" + "Clear assignments" + Delete buttons
-- "Feature Routing Summary" table at bottom: each feature → assigned model or "None — feature disabled"
+- "Feature Routing Summary" table at bottom: each feature → override model or "Default (<model>)" (v0.6)
 
 **Test Connection** sends a minimal prompt (<10 tokens); reports success or error.
 
 #### 8.5.7 Runtime routing
 
 `getLlmProviderForFeature(feature: LlmFeatureId): LlmProvider | null` replaces `getLlmProvider()`. Callers must handle `null`. `getLlmProvider()` retained as deprecated shim reading `.env` for backward compat.
+
+**v0.6 resolution order:** feature override → default model → `null` only if no model is configured at all.
 
 #### 8.5.8 Backward compatibility
 
@@ -1415,12 +1594,18 @@ Each phase is independently shippable and ends with a demo-able slice. After eac
 
 **Exit criteria:** Tool is demo-ready for internal team onboarding.
 
-### Future phases (v2+)
-- Phase 7: Fine-tuning workload module
-- Phase 8: Training workload module
-- Phase 9: MCP integration for live catalogs
-- Phase 10: Additional accelerators (Gaudi, Trainium, TPU)
-- Phase 11: IaC export (Terraform, Helm)
+### Phases 7–13
+Built as planned in `phase_plan/phase_plan_3.md` to `phase_plan/phase_plan_5.md`.
+
+### Phases 14–22 (v0.6)
+See `phase_plan/phase_plan_6.md`: foundation and KV fix (14), two-phase shell + stack catalog (15), inference validation (16), integration graph (17), infra + model platform validation (18), measurements + eval + calibration (19), AI gateway, Kong first (20), RAG / agents / apps + cross-cutting (21), engineering report + drift (22).
+
+### Roadmap (unscheduled)
+- Fine-tuning and training workload modules (deferred, D1)
+- MCP integration for live catalogs
+- Additional accelerators (Gaudi, Trainium, TPU)
+- IaC export (Terraform, Helm)
+- Multi-region sizing
 
 ---
 
@@ -1428,9 +1613,13 @@ Each phase is independently shippable and ends with a demo-able slice. After eac
 
 ```
 ml-sizer/
-├── PRD.md                          # this document
 ├── README.md                       # setup + run instructions
-├── CHANGELOG.md                    # version history
+├── vault/
+│   ├── explanation/PRD.md          # this document
+│   ├── decisions/CHANGELOG.md      # version history
+│   ├── decisions/YYYY-MM-DD-*.md   # dated PRD addenda, proposals
+│   └── open-items.md               # known gaps and open questions
+├── phase_plan/                     # build plan (PHASE_PLAN.md index + phase_plan_N.md)
 ├── Dockerfile                      # multi-stage build
 ├── docker-compose.yml              # local/team deployment
 ├── .env.example                    # required env vars
@@ -1603,6 +1792,29 @@ app/api/export/
 └── build-report-md/route.ts            # NEW: Build Report Markdown download endpoint
 ```
 
+### v0.6 additions
+
+```
+lib/stack/
+  catalog.ts           import + parse AI-platform stack.yaml (server side)
+  variant-export.ts    project stack → AI-platform variant YAML (pure)
+  interfaces.ts        interface vocabulary + component overlay (data)
+  integration.ts       integration graph checks + add-on suggestions (pure)
+  rules/               validation rules per tier (pure)
+  types.ts             Finding, Rule, TierStatus, ProjectStack
+lib/parsers/
+  hf-config.ts  engine-args.ts  k8s.ts  kong-deck.ts
+lib/bench/
+  generate.ts          bench-LLM target + suite JSON (pure)
+  import.ts            GuideLLM report JSON + host.json → Measurement (pure)
+lib/eval/
+  generate.ts  import.ts
+lib/export/report-model.ts
+app/project/[id]/(platform)/stack | validate | integrations | measurements | report
+```
+
+Also: `lib/sizing/server-catalog.ts` moves to `lib/catalogs/server-catalog.ts` (it does DB I/O, and `lib/sizing/` must stay pure). The `build-report-pdf` route above is removed in v0.6 (§6.4.z).
+
 ---
 
 ## 11. Docker Setup
@@ -1635,9 +1847,9 @@ For team access, one member runs the container on a shared host; others access v
 ### 12.1 Open questions (to resolve as we build)
 1. Should projects be shareable as portable JSON bundles (export/import) in v1?
 2. Is there a need for "templates" — canned discovery starting points (e.g., "internal chatbot 500 users")?
-3. Should the Build section generate a rough network diagram, or is rack layout enough for v1?
+3. ~~Should the Build section generate a rough network diagram, or is rack layout enough for v1?~~ **Closed v0.6:** stack diagrams are rendered by AI-platform from the exported variant YAML (§6.8).
 4. Do we need a "what-if" compare mode (two builds side-by-side to trade off cost vs performance)?
-5. How do we handle MoE models in throughput lookup (sparse activation)?
+5. ~~How do we handle MoE models in throughput lookup (sparse activation)?~~ **Closed v0.6:** handled by performance profiles keyed by model class (§7.9).
 
 ### 12.2 Explicit deferrals
 - Authentication / user accounts → v2 if/when exposed beyond team LAN
@@ -1776,6 +1988,7 @@ Minimum pairings:
 | v0.4a | 2026-04-22 | Claude + owner | §6.1 required/skippable/optional field classes with full classification table and defaults; §6.6 Quick Sizing mode with rule-based recommender (LLM-assist stub to be activated in v0.4b); §5.1 adds `_skipped`, `_source`; §6.0 sidebar reorder + ML Sizer home link; §6.2 explicit Apply flow for RFI; §13.9 accessible text rules |
 | v0.4b | 2026-04-22 | Claude + owner | **§8.5 multi-model LLM routing** with per-feature exclusive assignment, encrypted credential storage, `/settings` page replacing v0.4a stub. **§5.1 adds** `hardware.preferredServer`, `build.bomOverrides`, `LlmFeatureId`, `ConfiguredModel`, `settings` store slice. **§5.2 adds** `configured_models`, `settings_kv` tables. **§6.4 adds** BoM override UI (§6.4.x) and export behavior (§6.4.y). **§6.6.3 updated** Quick Sizing step 2 for LLM-assist; **§6.6.5** LLM-assist recommender spec (activates v0.4a stub). **§6.2.y** routes RFI extraction through assigned model. |
 | v0.5 | 2026-04-26 | Claude + owner | **§8.6 Dynamic Catalogs:** hybrid seed + DB storage for servers, GPUs, LLM models; append-only seed merge on boot; admin UI at `/settings/catalogs/*`; manual + URL-assisted entry with `catalog-extract` LLM feature; origin tracking (`seed` / `seed-edited` / `user`). **§5.2** adds 5 new tables (servers, server_gpu_configs, gpus, llm_models, workload_references). **§5.1 `LlmFeatureId`** adds `catalog-extract`. **§8.5.x** disabled-state + dynamic button labels (fixes "Ask Claude" routing regression). **§6.0.z** sidebar version display (build SHA + date from build-time env vars). **§6.1.z** Workload tab reference URLs block. **§6.5.x** ExplainBox maximize / modal view. |
+| v0.6 | 2026-11-16 | Claude + owner | Two app phases (Pre-sales / Platform Engineering, §1.1, §2.1, §3.1, §6.0.1, §6.7); AI-platform T0–T7 taxonomy imported as catalog (§6.8); per-tier validation catalog (§6.9, §7.10), integration graph (§6.10, §7.11), config parsers; bench-LLM and lm-eval file integration (§6.11); performance profiles: reference / predicted / measured (§7.9); inverse path (§7.8); workload presets (§7.12); Kong-first gateway; KV-per-replica and avg-context corrections (§7.1.1, §7.1.5); unified ReportModel + unused export routes removed (§6.4.z); LLM routing default + override (§8.5.3, §8.5.7); §5.1.x / §5.2 data model additions; §9 points to Phases 14–22; §10 tree updated for `vault/` and v0.6 modules; §12.1 Q3 and Q5 closed. Source: `vault/decisions/2026-11-15-prd-v0.6-platform-advisor.md`. |
 
 ---
 

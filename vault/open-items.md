@@ -28,8 +28,8 @@ Last reviewed: 2026-11-13. Each item has a suggested action. Items marked **(dec
 | # | Item | Suggested action |
 |---|---|---|
 | C1 | ~~Phase-plan status table out of date~~ | **Closed 2026-11-15:** Phase 13 shown as ◐ (P13.19 open), next step updated, Phases 14–22 added. |
-| C2 | PRD §10 file tree still lists `PRD.md` / `CHANGELOG.md` at the repo root. | Propose a PRD edit (protected doc). |
-| C3 | PRD header still says "Draft v0.3", but the revision log is at v0.5. | Propose a PRD edit. |
+| C2 | ~~PRD §10 file tree lists `PRD.md` / `CHANGELOG.md` at the repo root~~ | **Closed 2026-11-16 (P14.1).** |
+| C3 | ~~PRD header says "Draft v0.3"~~ | **Closed 2026-11-16 (P14.1):** header is v0.6. |
 | C4 | ~~CLAUDE.md "No browser storage" vs 4 call sites~~ | **Closed 2026-11-15 (D4):** UI-only preferences may use browser storage; CLAUDE.md updated. Follow-up in P14: check that the 4 call sites wrap access in try/catch. |
 | C5 | README shows `ANTHROPIC_MODEL=claude-opus-4-7` and "Node 20". | Refresh the example model id and versions. |
 | C6 | `package.json` name is `model-sizing-app-tmp`. | Rename to `ml-sizer` or `model-sizing-app`. |
@@ -49,9 +49,9 @@ Last reviewed: 2026-11-13. Each item has a suggested action. Items marked **(dec
 
 1. Should projects be shareable as portable JSON bundles (export/import)?
 2. Templates: canned discovery starting points (e.g. "internal chatbot, 500 users")? *Quick Sizing partly covers this.*
-3. Network diagram in Build, or is the rack layout enough? *An ArchitectureDiagram SVG exists since P6.3.*
+3. ~~Network diagram in Build?~~ Closed in PRD v0.6: diagrams via AI-platform variant export.
 4. "What-if" compare mode: two builds side by side (cost vs performance)?
-5. MoE handling in throughput lookup (sparse activation).
+5. ~~MoE handling in throughput lookup.~~ Closed in PRD v0.6: performance profiles by model class (§7.9).
 
 ## E. Decisions and open questions from the 2026-11-13 review
 

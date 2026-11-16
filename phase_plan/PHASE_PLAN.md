@@ -36,7 +36,7 @@
 | 11 | UX Polish Round 2 | ☑ done |
 | 12 | Server & BoM Override | ☑ done |
 | 13 | Dynamic Catalogs + UX Additions | ☑ done |
-| 14 | Foundation: clean-up, engine correctness, simplification | ☐ proposed |
+| 14 | Foundation: clean-up, engine correctness, simplification | ◐ P14.1 done |
 | 15 | Two-phase app shell + stack catalog | ☐ proposed |
 | 16 | Inference validation (T0/T1 + T5) | ☐ proposed |
 | 17 | Integration graph + add-on suggestions | ☐ proposed |
@@ -46,7 +46,7 @@
 | 21 | RAG, agents, applications + cross-cutting | ☐ proposed |
 | 22 | Engineering report + drift | ☐ proposed |
 
-**Next step:** [P14.1 — Apply PRD v0.6](./phase_plan_6.md#-p141--apply-prd-v06) (addendum sections A.4, A.6, A.7 approved 2026-11-16; A.1–A.3, A.5, A.8–A.10 awaiting review)
+**Next step:** [P14.2 — Repo hygiene](./phase_plan_6.md#-p142--repo-hygiene)
 
 ---
 
