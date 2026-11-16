@@ -358,4 +358,4 @@ Internal / proprietary. Not for redistribution.
 - **[docs/sizing-math.md](./docs/sizing-math.md)** — formula derivations + citations
 - **[docs/adding-a-gpu.md](./docs/adding-a-gpu.md)** — extending the GPU catalog
 - **[docs/adding-explain-content.md](./docs/adding-explain-content.md)** — authoring Explain & Example content
-- **[docs/llm-provider-guide.md](./docs/llm-provider-guide.md)** — adding a new LLM provider
+- **[docs/llm-provider-guide.md](./docs/llm-provider-guide.md)** — adding a new LLM provider
