@@ -18,7 +18,7 @@
 - **Verify:** every A.x section is reflected in the PRD; addendum status = applied
 - **Refs:** v0.6 all
 
-### ☐ P14.2 — Repo hygiene
+### ☑ P14.2 — Repo hygiene
 - **Action:**
   - Add `.gitattributes` (`* text=auto eol=lf`) and renormalise in a dedicated commit (open-items C7).
   - Delete stale `.TODO` markers next to real files (B4), `components/TabBar.tsx` (B3), `STRUCTURE.md` (B5).
@@ -27,6 +27,16 @@
 - **Deliverable:** clean tree
 - **Verify:** `git status` clean after renormalise commit; `npm run typecheck && npm run lint && npm test` green
 - **Refs:** open-items B3–B5, C1, C5–C7
+- **Result (2026-11-22):** done. Typecheck clean, 127/127 tests pass. Lint fails with 25 errors that were there before this step; moved to P14.2b (owner decision 2026-11-22). Also archived phase plans 1–4 to `phase_plan/archive/` (open-items C8).
+
+### ☐ P14.2b — Lint clean-up
+- **Action:**
+  - Fix the 16 `react-hooks/set-state-in-effect` errors (theme toggles, Sidebar, catalog pages and dialogs, OnboardingBanner, QuickSizingBanner). Use a mounted check via `useSyncExternalStore`, derive the state during render, or reset dialog state with a `key` instead.
+  - `require()` imports in `lib/llm/factory.ts` and `lib/db/client.ts` (8): convert to static or dynamic `import()`, or add a commented per-line disable if the lazy load must stay synchronous.
+  - `prefer-const` in `lib/sizing/optimizations.ts`; remove the unused vars and stale disable directives that lint warns about.
+- **Deliverable:** `npm run lint` with 0 errors
+- **Verify:** `npm run typecheck && npm run lint && npm test` green; manual check of theme toggle (no hydration warning), catalog add/edit dialogs, and the banners
+- **Refs:** Phase 14 exit criteria
 
 ### ☐ P14.3 — Remove dead catalog JSON + fix docs
 - **Action:** Delete `data/gpus.json`, `data/servers.json`, `data/models.json`. Update README "Extending the tool". Propose the `docs/adding-a-gpu.md` change in chat (protected doc), then apply.

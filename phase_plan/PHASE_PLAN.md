@@ -1,7 +1,7 @@
 # Phase Plan — model-sizing-app
 
 > **This file is an index.** Full step details live in the numbered files below.
-> Each file covers 3 phases. Phases are listed in numerical order; note that Phases 10 and 11 were built out of order but are documented in order here.
+> Each file covers 3 phases. Files 1–4 (Phases 0–11, all complete) are in `archive/`. Phases are listed in numerical order; note that Phases 10 and 11 were built out of order but are documented in order here.
 
 ---
 
@@ -36,7 +36,7 @@
 | 11 | UX Polish Round 2 | ☑ done |
 | 12 | Server & BoM Override | ☑ done |
 | 13 | Dynamic Catalogs + UX Additions | ☑ done |
-| 14 | Foundation: clean-up, engine correctness, simplification | ◐ P14.1 done |
+| 14 | Foundation: clean-up, engine correctness, simplification | ◐ P14.1–P14.2 done |
 | 15 | Two-phase app shell + stack catalog | ☐ proposed |
 | 16 | Inference validation (T0/T1 + T5) | ☐ proposed |
 | 17 | Integration graph + add-on suggestions | ☐ proposed |
@@ -46,7 +46,7 @@
 | 21 | RAG, agents, applications + cross-cutting | ☐ proposed |
 | 22 | Engineering report + drift | ☐ proposed |
 
-**Next step:** [P14.2 — Repo hygiene](./phase_plan_6.md#-p142--repo-hygiene)
+**Next step:** [P14.2b — Lint clean-up](./phase_plan_6.md#-p142b--lint-clean-up)
 
 ---
 

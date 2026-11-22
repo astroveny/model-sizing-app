@@ -319,6 +319,14 @@ P8.21 — DOMMatrix regression on PDF upload
   Root cause: pdfjs-dist reintroduced by a later change
   Fix: re-apply pdf-parse migration; add static check to prevent regression
   Regression test: package.json lint + tests/upload/pdf-parse.test.ts
+
+P14.2 — `npm run lint` fails (25 errors, 14 warnings); typecheck + tests green
+  Symptom: verify step red on lint
+  Root cause: older code, not P14.2 changes. 16 react-hooks/set-state-in-effect (rule from
+    the current eslint-plugin-react-hooks), 8 no-require-imports (lib/llm/factory.ts,
+    lib/db/client.ts), 1 prefer-const (lib/sizing/optimizations.ts)
+  Fix: moved to P14.2b (owner decision); P14.2 closed
+  Date: 2026-11-22
 ```
 
 ---
