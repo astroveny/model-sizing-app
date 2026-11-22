@@ -1,6 +1,6 @@
 # Phase Plan — File 5 of 5 (Phase 12 + Appendices)
 
-> Index: [PHASE_PLAN.md](./PHASE_PLAN.md) · Prev: [phase_plan_4.md](./phase_plan_4.md)
+> Index: [PHASE_PLAN.md](./PHASE_PLAN.md) · Prev: [phase_plan_4.md](./archive/phase_plan_4.md)
 
 ## Legend
 

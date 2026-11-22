@@ -9,10 +9,10 @@
 
 | File | Phases covered |
 |---|---|
-| [phase_plan_1.md](./phase_plan_1.md) | Phase 0 — Scaffold & Dockerize · Phase 1 — Discovery · Phase 2 — Sizing Engine |
-| [phase_plan_2.md](./phase_plan_2.md) | Phase 3 — Build Section · Phase 4 — RFI · Phase 5 — Export |
-| [phase_plan_3.md](./phase_plan_3.md) | Phase 6 — Polish & LLM Expansion · Phase 7 — UX Redesign · Phase 8 — Bug Fixes |
-| [phase_plan_4.md](./phase_plan_4.md) | Phase 9 — Build Report Export · Phase 10 — LLM Settings · Phase 11 — UX Polish Round 2 |
+| [archive/phase_plan_1.md](./archive/phase_plan_1.md) | Phase 0 — Scaffold & Dockerize · Phase 1 — Discovery · Phase 2 — Sizing Engine |
+| [archive/phase_plan_2.md](./archive/phase_plan_2.md) | Phase 3 — Build Section · Phase 4 — RFI · Phase 5 — Export |
+| [archive/phase_plan_3.md](./archive/phase_plan_3.md) | Phase 6 — Polish & LLM Expansion · Phase 7 — UX Redesign · Phase 8 — Bug Fixes |
+| [archive/phase_plan_4.md](./archive/phase_plan_4.md) | Phase 9 — Build Report Export · Phase 10 — LLM Settings · Phase 11 — UX Polish Round 2 |
 | [phase_plan_5.md](./phase_plan_5.md) | Phase 12 — Server & BoM Override · Phase 13 — Dynamic Catalogs + UX Additions · Future phases (superseded) · Troubleshooting · Revision log |
 | [phase_plan_6.md](./phase_plan_6.md) | Phases 14–22 — Platform Advisor (proposed 2026-11-15; Phases 14–15 detailed) |
 

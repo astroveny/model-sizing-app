@@ -1,6 +1,6 @@
 # Open Items
 
-Last reviewed: 2026-11-13. Each item has a suggested action. Items marked **(decide)** need an owner decision first.
+Last reviewed: 2026-11-22. Each item has a suggested action. Items marked **(decide)** need an owner decision first.
 
 ## A. Correctness: sizing engine
 
@@ -18,9 +18,9 @@ Last reviewed: 2026-11-13. Each item has a suggested action. Items marked **(dec
 |---|---|---|---|
 | B1 | `data/gpus.json`, `data/servers.json`, and `data/models.json` are not read by any code. The seed loader uses `data/seed/*.seed.json`. **README and `docs/adding-a-gpu.md` still tell users to edit `data/gpus.json`, which has no effect.** | grep of `app lib components tests` | Delete the three files. Fix README "Extending the tool" and propose a fix to `docs/adding-a-gpu.md` (it should point to the Settings → Catalogs UI or `data/seed/`). |
 | B2 | The `/api/export/pdf`, `/api/export/build-report-pdf` and `/api/export/bom` routes are no longer called from the UI. PDFs and BoM moved client-side in P12.9. | Only `docx` and `build-report-md` are called from `app/project/[id]/export/page.tsx` | Delete them, or keep them deliberately as a headless API **(decide)**. |
-| B3 | `components/TabBar.tsx` is orphaned since P7.14. | CHANGELOG P7.20 | Delete. |
-| B4 | 9 stale `.TODO` markers sit next to real files. | e.g. `lib/export/pdf.tsx.TODO`, `lib/db/audit.ts.TODO`, `app/api/export/*/route.ts.TODO` | Delete. |
-| B5 | `STRUCTURE.md` contains the original skeleton-unzip instructions and is no longer accurate. | | Delete, or fold one paragraph into README. |
+| B3 | ~~`components/TabBar.tsx` is orphaned since P7.14.~~ | CHANGELOG P7.20 | **Closed 2026-11-16 (P14.2):** deleted. |
+| B4 | ~~9 stale `.TODO` markers sit next to real files.~~ | e.g. `lib/export/pdf.tsx.TODO`, `lib/db/audit.ts.TODO`, `app/api/export/*/route.ts.TODO` | **Closed 2026-11-16 (P14.2):** deleted. |
+| B5 | ~~`STRUCTURE.md` contains the original skeleton-unzip instructions and is no longer accurate.~~ | | **Closed 2026-11-16 (P14.2):** deleted. |
 | B6 | `lib/sizing/server-catalog.ts` does DB I/O inside `lib/sizing/`, which by convention must be pure. | File header: "Server-only — imports … getDb" | Move it to `lib/catalogs/`. |
 
 ## C. Documentation and process consistency
@@ -31,10 +31,10 @@ Last reviewed: 2026-11-13. Each item has a suggested action. Items marked **(dec
 | C2 | ~~PRD §10 file tree lists `PRD.md` / `CHANGELOG.md` at the repo root~~ | **Closed 2026-11-16 (P14.1).** |
 | C3 | ~~PRD header says "Draft v0.3"~~ | **Closed 2026-11-16 (P14.1):** header is v0.6. |
 | C4 | ~~CLAUDE.md "No browser storage" vs 4 call sites~~ | **Closed 2026-11-15 (D4):** UI-only preferences may use browser storage; CLAUDE.md updated. Follow-up in P14: check that the 4 call sites wrap access in try/catch. |
-| C5 | README shows `ANTHROPIC_MODEL=claude-opus-4-7` and "Node 20". | Refresh the example model id and versions. |
-| C6 | `package.json` name is `model-sizing-app-tmp`. | Rename to `ml-sizer` or `model-sizing-app`. |
-| C7 | **Line-ending churn:** 258 files show as modified, but `git diff --ignore-cr-at-eol` is empty. It is pure CRLF/LF noise from editing on `/mnt/c` under WSL. | Add `.gitattributes` (`* text=auto eol=lf`), then `git add --renormalize .` in a dedicated commit. |
-| C8 | Phase-plan files 1–4 cover phases that are all complete (~1,200 lines). | Archive them under `phase_plan/archive/`, or summarise them into the CHANGELOG **(decide)**. |
+| C5 | ~~README shows an old example model id and "Node 20".~~ | **Closed 2026-11-16 (P14.2).** |
+| C6 | ~~`package.json` name is `model-sizing-app-tmp`.~~ | **Closed 2026-11-16 (P14.2).** |
+| C7 | ~~**Line-ending churn:** CRLF/LF noise from editing on `/mnt/c` under WSL.~~ | **Closed 2026-11-16 (P14.2):** `.gitattributes` added (`eol=lf`). |
+| C8 | ~~Phase-plan files 1–4 cover phases that are all complete (~1,200 lines).~~ | **Closed 2026-11-22:** owner chose archive; moved to `phase_plan/archive/`. |
 
 ## F. Found in the P13.19 smoke test (2026-11-15)
 
