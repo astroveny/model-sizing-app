@@ -1595,7 +1595,7 @@ Each phase is independently shippable and ends with a demo-able slice. After eac
 **Exit criteria:** Tool is demo-ready for internal team onboarding.
 
 ### Phases 7–13
-Built as planned in `phase_plan/phase_plan_3.md` to `phase_plan/phase_plan_5.md`.
+Built as planned in `phase_plan/archive/phase_plan_3.md`, `phase_plan/archive/phase_plan_4.md` and `phase_plan/phase_plan_5.md`.
 
 ### Phases 14–22 (v0.6)
 See `phase_plan/phase_plan_6.md`: foundation and KV fix (14), two-phase shell + stack catalog (15), inference validation (16), integration graph (17), infra + model platform validation (18), measurements + eval + calibration (19), AI gateway, Kong first (20), RAG / agents / apps + cross-cutting (21), engineering report + drift (22).
@@ -1619,7 +1619,7 @@ ml-sizer/
 │   ├── decisions/CHANGELOG.md      # version history
 │   ├── decisions/YYYY-MM-DD-*.md   # dated PRD addenda, proposals
 │   └── open-items.md               # known gaps and open questions
-├── phase_plan/                     # build plan (PHASE_PLAN.md index + phase_plan_N.md)
+├── phase_plan/                     # build plan (PHASE_PLAN.md index + phase_plan_N.md; completed plans 1–4 in archive/)
 ├── Dockerfile                      # multi-stage build
 ├── docker-compose.yml              # local/team deployment
 ├── .env.example                    # required env vars
