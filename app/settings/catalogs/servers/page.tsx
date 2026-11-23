@@ -23,6 +23,23 @@ function gpuConfigSummary(configs: ServerRow["gpuConfigs"], gpus: GpuRow[]): str
     .join(", ") || configs.map((c) => `${c.gpuCount}×${c.gpuId}`).join(", ");
 }
 
+async function loadCatalogExtractAssigned(res: Response): Promise<boolean | undefined> {
+  if (!res.ok) return undefined;
+  const routing = await res.json() as Record<string, string | null>;
+  return !!routing["catalog-extract"];
+}
+
+async function loadServersPage() {
+  const [serversRes, routingRes] = await Promise.all([
+    fetch("/api/admin/catalogs/servers"),
+    fetch("/api/settings/routing"),
+  ]);
+  return {
+    data: serversRes.ok ? await serversRes.json() as RowData : undefined,
+    extractAssigned: await loadCatalogExtractAssigned(routingRes),
+  };
+}
+
 export default function ServersAdminPage() {
   const [data, setData] = useState<RowData | null>(null);
   const [showDeprecated, setShowDeprecated] = useState(false);
@@ -32,17 +49,10 @@ export default function ServersAdminPage() {
 
   const [catalogExtractAssigned, setCatalogExtractAssigned] = useState(false);
 
-  const refresh = useCallback(async () => {
-    const [serversRes, routingRes] = await Promise.all([
-      fetch("/api/admin/catalogs/servers"),
-      fetch("/api/settings/routing"),
-    ]);
-    if (serversRes.ok) setData(await serversRes.json() as RowData);
-    if (routingRes.ok) {
-      const routing = await routingRes.json() as Record<string, string | null>;
-      setCatalogExtractAssigned(!!routing["catalog-extract"]);
-    }
-  }, []);
+  const refresh = useCallback(() => loadServersPage().then((d) => {
+    if (d.data) setData(d.data);
+    if (d.extractAssigned !== undefined) setCatalogExtractAssigned(d.extractAssigned);
+  }), []);
 
   useEffect(() => { refresh(); }, [refresh]);
 

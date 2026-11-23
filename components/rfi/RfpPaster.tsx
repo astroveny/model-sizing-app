@@ -5,7 +5,6 @@ import { useProjectStore } from "@/lib/store";
 import { llmComplete, LlmFeatureUnassignedError } from "@/lib/llm/client";
 import { EXTRACT_RFP_SYSTEM, buildExtractRfpPrompt } from "@/lib/llm/prompts/extract-rfp";
 import { safeJsonParse } from "@/lib/llm/json";
-import type { ExtractedRequirement } from "@/lib/store";
 import { Loader2 } from "lucide-react";
 
 export function RfpPaster() {

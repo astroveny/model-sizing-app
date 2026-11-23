@@ -20,7 +20,7 @@ function effectiveTflops(input: SizingInput, tp: number): number {
     peakTflops = input.gpu.fp8_tflops * FP8_MFU_FACTOR;
   } else if ((quant === "int8" || quant === "int4") && input.gpu.int8_tops) {
     const factor = quant === "int4" ? 2 : 1; // INT4 typically doubles INT8
-    peakTflops = input.gpu.int8_tops * factor * INT8_MFU_FACTOR;
+    peakTflops = input.gpu.int8_tops * factor * (quant === "int4" ? INT4_MFU_FACTOR : INT8_MFU_FACTOR);
   } else {
     peakTflops = input.gpu.fp16_tflops;
   }

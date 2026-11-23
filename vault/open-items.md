@@ -30,7 +30,7 @@ Last reviewed: 2026-11-22. Each item has a suggested action. Items marked **(dec
 | C1 | ~~Phase-plan status table out of date~~ | **Closed 2026-11-15:** Phase 13 shown as ◐ (P13.19 open), next step updated, Phases 14–22 added. |
 | C2 | ~~PRD §10 file tree lists `PRD.md` / `CHANGELOG.md` at the repo root~~ | **Closed 2026-11-16 (P14.1).** |
 | C3 | ~~PRD header says "Draft v0.3"~~ | **Closed 2026-11-16 (P14.1):** header is v0.6. |
-| C4 | ~~CLAUDE.md "No browser storage" vs 4 call sites~~ | **Closed 2026-11-15 (D4):** UI-only preferences may use browser storage; CLAUDE.md updated. Follow-up in P14: check that the 4 call sites wrap access in try/catch. |
+| C4 | ~~CLAUDE.md "No browser storage" vs 4 call sites~~ | **Closed 2026-11-15 (D4):** UI-only preferences may use browser storage; CLAUDE.md updated. Follow-up done 2026-11-23 (P14.2b): all 4 call sites go through `lib/hooks/useBrowserStorage.ts`, which wraps every access in try/catch. |
 | C5 | ~~README shows an old example model id and "Node 20".~~ | **Closed 2026-11-16 (P14.2).** |
 | C6 | ~~`package.json` name is `model-sizing-app-tmp`.~~ | **Closed 2026-11-16 (P14.2).** |
 | C7 | ~~**Line-ending churn:** CRLF/LF noise from editing on `/mnt/c` under WSL.~~ | **Closed 2026-11-16 (P14.2):** `.gitattributes` added (`eol=lf`). |
@@ -44,6 +44,7 @@ Last reviewed: 2026-11-22. Each item has a suggested action. Items marked **(dec
 | F2 | Add Server with a single GPU configuration still demands "Mark one GPU configuration as default". | Auto-mark the only configuration as default. |
 | F3 | User-added servers show the vendor in lowercase ("dell") while seed rows show "Dell": the form stores the enum value, the seed stores the display name. | Normalise on save or map enum → label on display. |
 | F4 | Dev build logs "A Node.js module is loaded ('path') which is not supported in the Edge Runtime" for `instrumentation.ts` on every compile. Harmless (the code is guarded by `NEXT_RUNTIME !== "edge"`) but noisy. | Move the Node-only code into `instrumentation-node.ts` imported under the runtime guard, per the Next.js 16 instrumentation docs. |
+| F5 | **Autosave runs twice per edit.** `useAutosave()` is called in both `ProjectHydrator` and `SavedIndicator`; each instance subscribes and calls `saveProjectAction`, so every edit sends two identical saves (seen in the P14.2b dev check). Harmless (same payload) but wasteful, and the indicator reflects only its own copy. | Run the save in one place (ProjectHydrator) and publish status through the store; `SavedIndicator` only reads it. |
 
 ## D. Product open questions (carried over from PRD §12.1)
 

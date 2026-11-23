@@ -21,7 +21,7 @@ export function RackLayout({ result }: Props) {
   const racksNeeded = Math.ceil((count * serverU) / RACK_UNITS);
   let globalServer = 0;
 
-  const racks = Array.from({ length: racksNeeded }, (_, ri) => {
+  const racks = Array.from({ length: racksNeeded }, () => {
     const servers: { label: string; gpus: number; u: number }[] = [];
     let used = 0;
     while (used + serverU <= RACK_UNITS && globalServer < count) {

@@ -15,6 +15,7 @@ import { saveProjectAction } from "@/lib/actions/projects";
 import { toast } from "sonner";
 import type { BomItem } from "@/lib/store";
 import { useCatalog, getCatalogSnapshotSync } from "@/lib/catalogs/client";
+import { useBrowserStorage } from "@/lib/hooks/useBrowserStorage";
 
 type Generating = "proposal-pdf" | "build-report-pdf" | "proposal-docx" | "build-report-md" | "bom-json" | null;
 
@@ -42,14 +43,11 @@ export default function ExportPage() {
   const catalog = useCatalog();
 
   const [generating, setGenerating] = useState<Generating>(null);
-  const [pricingDismissed, setPricingDismissed] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return sessionStorage.getItem("ml-sizer:bom-pricing-dismissed") === "1";
-  });
+  const [pricingFlag, setPricingFlag] = useBrowserStorage("session", "ml-sizer:bom-pricing-dismissed");
+  const pricingDismissed = pricingFlag === "1";
 
   function dismissPricing() {
-    sessionStorage.setItem("ml-sizer:bom-pricing-dismissed", "1");
-    setPricingDismissed(true);
+    setPricingFlag("1");
   }
 
   const bom = useMemo(() => {

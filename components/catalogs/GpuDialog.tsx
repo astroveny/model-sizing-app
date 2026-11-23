@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -96,7 +96,11 @@ export function GpuDialog({ open, gpu, catalogExtractAssigned, onClose, onSaved 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  // Reset the form each time the dialog opens or the edited row changes. Done during
+  // render rather than in an effect (react.dev: "adjusting state when a prop changes").
+  const [resetFor, setResetFor] = useState({ open: false, gpu });
+  if (resetFor.open !== open || resetFor.gpu !== gpu) {
+    setResetFor({ open, gpu });
     if (open) {
       setForm(gpu ? gpuToForm(gpu) : EMPTY_FORM);
       setError(null);
@@ -104,7 +108,7 @@ export function GpuDialog({ open, gpu, catalogExtractAssigned, onClose, onSaved 
       setExtractUrl("");
       setTab("manual");
     }
-  }, [open, gpu]);
+  }
 
   function field(name: keyof typeof EMPTY_FORM) {
     return (e: React.ChangeEvent<HTMLInputElement>) =>

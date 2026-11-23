@@ -3,14 +3,13 @@
 import { useTheme } from "next-themes";
 import { Sun, Moon, Monitor } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useEffect, useState } from "react";
+import { useMounted } from "@/lib/hooks/useMounted";
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
 
   // Avoid hydration mismatch — render only after mount
-  useEffect(() => setMounted(true), []);
   if (!mounted) return <div className="size-8" />;
 
   function cycle() {

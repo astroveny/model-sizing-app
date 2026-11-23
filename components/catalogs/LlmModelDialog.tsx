@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,7 +59,11 @@ export function LlmModelDialog({ open, model, catalogExtractAssigned, onClose, o
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  // Reset the form each time the dialog opens or the edited row changes. Done during
+  // render rather than in an effect (react.dev: "adjusting state when a prop changes").
+  const [resetFor, setResetFor] = useState({ open: false, model });
+  if (resetFor.open !== open || resetFor.model !== model) {
+    setResetFor({ open, model });
     if (open) {
       setForm(model ? modelToForm(model) : EMPTY_FORM);
       setError(null);
@@ -67,7 +71,7 @@ export function LlmModelDialog({ open, model, catalogExtractAssigned, onClose, o
       setExtractUrl("");
       setTab("manual");
     }
-  }, [open, model]);
+  }
 
   function field(name: keyof typeof EMPTY_FORM) {
     return (e: React.ChangeEvent<HTMLInputElement>) =>

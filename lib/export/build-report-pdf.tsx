@@ -91,10 +91,6 @@ function SectionTitle({ children }: { children: string }) {
   return <Text style={styles.sectionTitle}>{children}</Text>;
 }
 
-function SubTitle({ children }: { children: string }) {
-  return <Text style={styles.subTitle}>{children}</Text>;
-}
-
 function KvRow({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
   return (
     <View style={styles.kvRow}>

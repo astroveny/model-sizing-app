@@ -43,7 +43,6 @@ export function computeQualification(
   let covered = 0;
   for (const req of mandatory) {
     if (req.mapsToDiscoveryField) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const parts = req.mapsToDiscoveryField.split(".");
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       let val: any = discovery;

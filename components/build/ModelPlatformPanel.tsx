@@ -34,7 +34,7 @@ function LatencyBar({ valueMs, targetMs }: { valueMs: number; targetMs: number }
 export function ModelPlatformPanel({ result }: Props) {
   const project = useProjectStore((s) => s.activeProject);
   const modelPlatform = project?.discovery.modelPlatform;
-  const { sharding, prefill, decode, optimizations, capacity, input } = result;
+  const { sharding, optimizations, capacity, input } = result;
 
   if (!modelPlatform) return null;
 

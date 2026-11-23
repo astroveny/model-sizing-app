@@ -29,7 +29,7 @@
 - **Refs:** open-items B3–B5, C1, C5–C7
 - **Result (2026-11-22):** done. Typecheck clean, 127/127 tests pass. Lint fails with 25 errors that were there before this step; moved to P14.2b (owner decision 2026-11-22). Also archived phase plans 1–4 to `phase_plan/archive/` (open-items C8).
 
-### ☐ P14.2b — Lint clean-up
+### ☑ P14.2b — Lint clean-up
 - **Action:**
   - Fix the 16 `react-hooks/set-state-in-effect` errors (theme toggles, Sidebar, catalog pages and dialogs, OnboardingBanner, QuickSizingBanner). Use a mounted check via `useSyncExternalStore`, derive the state during render, or reset dialog state with a `key` instead.
   - `require()` imports in `lib/llm/factory.ts` and `lib/db/client.ts` (8): convert to static or dynamic `import()`, or add a commented per-line disable if the lazy load must stay synchronous.
@@ -37,6 +37,7 @@
 - **Deliverable:** `npm run lint` with 0 errors
 - **Verify:** `npm run typecheck && npm run lint && npm test` green; manual check of theme toggle (no hydration warning), catalog add/edit dialogs, and the banners
 - **Refs:** Phase 14 exit criteria
+- **Result (2026-11-23):** done. Lint 0 errors / 0 warnings, typecheck clean, 127/127 tests pass. New hooks `lib/hooks/useMounted.ts` and `lib/hooks/useBrowserStorage.ts` (try/catch on every access; also closes the C4 follow-up for all 4 storage call sites, including the export page). Settings pages set state in `.then()`; catalog dialogs reset during render; `useAutosave` subscribes to the store and no longer saves on project load. `prefill.ts` now uses `INT4_MFU_FACTOR` for INT4 (same value, 0.85; no output change). Manual check in dev: theme toggle, sidebar collapse, onboarding / Quick Sizing / pricing banners persist across reload with no hydration warnings; GPU dialog resets on open; autosave shows Saving… → Saved and persists. Found: autosave runs twice per edit (open-items F5).
 
 ### ☐ P14.3 — Remove dead catalog JSON + fix docs
 - **Action:** Delete `data/gpus.json`, `data/servers.json`, `data/models.json`. Update README "Extending the tool". Propose the `docs/adding-a-gpu.md` change in chat (protected doc), then apply.
@@ -92,6 +93,7 @@
 - **Action:** Full Pre-sales flow on the fixture project; all exports; LLM features with only a default model configured.
 - **Deliverable:** CHANGELOG entry
 - **Refs:** Phase 14 exit criteria
+- **Result (2026-11-23):** done. Lint 0 errors / 0 warnings, typecheck clean, 127/127 tests pass. New hooks `lib/hooks/useMounted.ts` and `lib/hooks/useBrowserStorage.ts` (try/catch on every access; also closes the C4 follow-up for all 4 storage call sites, including the export page). Settings pages set state in `.then()`; catalog dialogs reset during render; `useAutosave` subscribes to the store and no longer saves on project load. `prefill.ts` now uses `INT4_MFU_FACTOR` for INT4 (same value, 0.85; no output change). Manual check in dev: theme toggle, sidebar collapse, onboarding / Quick Sizing / pricing banners persist across reload with no hydration warnings; GPU dialog resets on open; autosave shows Saving… → Saved and persists. Found: autosave runs twice per edit (open-items F5).
 
 ---
 

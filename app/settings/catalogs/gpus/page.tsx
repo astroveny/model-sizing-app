@@ -10,6 +10,23 @@ import { GpuDialog } from "@/components/catalogs/GpuDialog";
 import { toast } from "sonner";
 import type { GpuRow } from "@/lib/catalogs/index";
 
+async function loadCatalogExtractAssigned(res: Response): Promise<boolean | undefined> {
+  if (!res.ok) return undefined;
+  const routing = await res.json() as Record<string, string | null>;
+  return !!routing["catalog-extract"];
+}
+
+async function loadGpusPage() {
+  const [gpusRes, routingRes] = await Promise.all([
+    fetch("/api/admin/catalogs/gpus"),
+    fetch("/api/settings/routing"),
+  ]);
+  return {
+    gpus: gpusRes.ok ? (await gpusRes.json() as { gpus: GpuRow[] }).gpus : undefined,
+    extractAssigned: await loadCatalogExtractAssigned(routingRes),
+  };
+}
+
 export default function GpusAdminPage() {
   const [gpus, setGpus] = useState<GpuRow[]>([]);
   const [showDeprecated, setShowDeprecated] = useState(false);
@@ -18,20 +35,10 @@ export default function GpusAdminPage() {
   const [editGpu, setEditGpu] = useState<GpuRow | null>(null);
   const [catalogExtractAssigned, setCatalogExtractAssigned] = useState(false);
 
-  const refresh = useCallback(async () => {
-    const [gpusRes, routingRes] = await Promise.all([
-      fetch("/api/admin/catalogs/gpus"),
-      fetch("/api/settings/routing"),
-    ]);
-    if (gpusRes.ok) {
-      const data = await gpusRes.json() as { gpus: GpuRow[] };
-      setGpus(data.gpus);
-    }
-    if (routingRes.ok) {
-      const routing = await routingRes.json() as Record<string, string | null>;
-      setCatalogExtractAssigned(!!routing["catalog-extract"]);
-    }
-  }, []);
+  const refresh = useCallback(() => loadGpusPage().then((d) => {
+    if (d.gpus) setGpus(d.gpus);
+    if (d.extractAssigned !== undefined) setCatalogExtractAssigned(d.extractAssigned);
+  }), []);
 
   useEffect(() => { refresh(); }, [refresh]);
 

@@ -11,7 +11,7 @@ function toSizingInput(project: Project, catalog: CatalogSnapshot): SizingInput 
   const { model, load, hardware, modelPlatform } = discovery;
   if (!model.params || !load.concurrentUsers) return null;
 
-  let gpuId = hardware.preferredGpu ?? (hardware.preferredVendor === "amd" ? "mi300x" : "h100-sxm");
+  const gpuId = hardware.preferredGpu ?? (hardware.preferredVendor === "amd" ? "mi300x" : "h100-sxm");
   const gpu = catalog.getGpuById(gpuId) ?? catalog.getGpuById("h100-sxm");
   if (!gpu) return null;
 

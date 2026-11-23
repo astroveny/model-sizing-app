@@ -1,6 +1,12 @@
 import type { LlmProvider } from "./provider";
 import { LlmFatalError } from "./provider";
 import type { LlmFeatureId } from "@/lib/settings/feature-ids";
+import { AnthropicProvider } from "./anthropic";
+import { OpenAiCompatibleProvider } from "./openai-compatible";
+// Circular with lib/settings/models (it imports getLlmProviderFromConfig); safe because
+// both sides only call each other at run time, never during module evaluation.
+import { getAssignedModelId } from "@/lib/settings/routing";
+import { getModelConfig } from "@/lib/settings/models";
 
 let _instance: LlmProvider | null = null;
 
@@ -11,10 +17,8 @@ export function getLlmProvider(): LlmProvider {
   const provider = process.env.LLM_PROVIDER ?? "anthropic";
 
   if (provider === "anthropic") {
-    const { AnthropicProvider } = require("./anthropic") as typeof import("./anthropic");
     _instance = new AnthropicProvider();
   } else if (provider === "openai-compatible") {
-    const { OpenAiCompatibleProvider } = require("./openai-compatible") as typeof import("./openai-compatible");
     _instance = new OpenAiCompatibleProvider();
   } else {
     throw new LlmFatalError(`Unknown LLM_PROVIDER: "${provider}". Valid options: anthropic, openai-compatible`);
@@ -41,10 +45,8 @@ type ProviderConfigInput = {
  */
 export function getLlmProviderFromConfig(config: ProviderConfigInput): LlmProvider {
   if (config.provider === "anthropic") {
-    const { AnthropicProvider } = require("./anthropic") as typeof import("./anthropic");
     return new AnthropicProvider(config.apiKey, config.model);
   } else if (config.provider === "openai-compatible") {
-    const { OpenAiCompatibleProvider } = require("./openai-compatible") as typeof import("./openai-compatible");
     return new OpenAiCompatibleProvider(config.baseUrl, config.apiKey, config.model);
   }
   throw new LlmFatalError(`Unknown provider: "${config.provider}"`);
@@ -56,10 +58,6 @@ export function getLlmProviderFromConfig(config: ProviderConfigInput): LlmProvid
  */
 export function getLlmProviderForFeature(feature: LlmFeatureId): LlmProvider | null {
   try {
-    // Dynamic import to avoid circular deps at module load time
-    const { getAssignedModelId } = require("@/lib/settings/routing") as typeof import("@/lib/settings/routing");
-    const { getModelConfig } = require("@/lib/settings/models") as typeof import("@/lib/settings/models");
-
     const modelId = getAssignedModelId(feature);
     if (!modelId) return null;
 

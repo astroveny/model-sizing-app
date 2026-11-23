@@ -12,10 +12,6 @@ function heading1(text: string): Paragraph {
   return new Paragraph({ text, heading: HeadingLevel.HEADING_1, spacing: { before: 400, after: 200 } });
 }
 
-function heading2(text: string): Paragraph {
-  return new Paragraph({ text, heading: HeadingLevel.HEADING_2, spacing: { before: 300, after: 150 } });
-}
-
 function para(text: string, bold = false): Paragraph {
   return new Paragraph({
     children: [new TextRun({ text, bold, size: 20 })],
