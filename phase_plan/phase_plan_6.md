@@ -93,7 +93,6 @@
 - **Action:** Full Pre-sales flow on the fixture project; all exports; LLM features with only a default model configured.
 - **Deliverable:** CHANGELOG entry
 - **Refs:** Phase 14 exit criteria
-- **Result (2026-11-23):** done. Lint 0 errors / 0 warnings, typecheck clean, 127/127 tests pass. New hooks `lib/hooks/useMounted.ts` and `lib/hooks/useBrowserStorage.ts` (try/catch on every access; also closes the C4 follow-up for all 4 storage call sites, including the export page). Settings pages set state in `.then()`; catalog dialogs reset during render; `useAutosave` subscribes to the store and no longer saves on project load. `prefill.ts` now uses `INT4_MFU_FACTOR` for INT4 (same value, 0.85; no output change). Manual check in dev: theme toggle, sidebar collapse, onboarding / Quick Sizing / pricing banners persist across reload with no hydration warnings; GPU dialog resets on open; autosave shows Saving… → Saved and persists. Found: autosave runs twice per edit (open-items F5).
 
 ---
 
