@@ -1,6 +1,6 @@
 # Open Items
 
-Last reviewed: 2026-11-22. Each item has a suggested action. Items marked **(decide)** need an owner decision first.
+Last reviewed: 2026-12-06. Each item has a suggested action. Items marked **(decide)** need an owner decision first.
 
 ## A. Correctness: sizing engine
 
@@ -11,12 +11,13 @@ Last reviewed: 2026-11-22. Each item has a suggested action. Items marked **(dec
 | A3 | A single global efficiency constant (`DEFAULT_MBU = 0.70`), with no per-engine, per-GPU, or per-precision factors. | `lib/sizing/decode.ts:9` | Needed before "validate my deployment" can be trusted. See proposal Stage 2. |
 | A4 | GPU count is only ever an *output*. There is no path to "given N GPUs, what fits / what concurrency?" | `lib/sizing/capacity.ts` | Inverse path. See proposal Stage 1. |
 | A5 | 5 sizing test files are still `.TODO` (memory, prefill, decode, capacity, llm provider). | `tests/sizing/*.test.ts.TODO` | Write these before any engine refactor. Snapshot current outputs first. |
+| A6 | Throughput size buckets use *total* parameters. MoE models with few active parameters (DeepSeek-V3: 671B total, 37B active; 1T-class MoE) land in the `1t` bucket and use the analytical decode estimate, even though their decode cost is closer to a small dense model. The `1t` bucket (added in P14.3b) also has no measured data yet. | `lib/sizing/catalog.ts` `paramsToSizeBucket`; `data/throughput.json` | **(decide)** Bucket MoE by active parameters (or add MoE-specific buckets), and add measured `1t` entries when bench data exists (Phase 19). |
 
 ## B. Dead code and stale files
 
 | # | Item | Evidence | Suggested action |
 |---|---|---|---|
-| B1 | `data/gpus.json`, `data/servers.json`, and `data/models.json` are not read by any code. The seed loader uses `data/seed/*.seed.json`. **README and `docs/adding-a-gpu.md` still tell users to edit `data/gpus.json`, which has no effect.** | grep of `app lib components tests` | Delete the three files. Fix README "Extending the tool" and propose a fix to `docs/adding-a-gpu.md` (it should point to the Settings → Catalogs UI or `data/seed/`). |
+| B1 | ~~`data/gpus.json`, `data/servers.json`, and `data/models.json` are not read by any code; README and `docs/adding-a-gpu.md` still point to them.~~ | | **Closed 2026-12-06 (P14.3):** files deleted; README, `docs/adding-a-gpu.md` and PRD point to Settings → Catalogs / `data/seed/`. |
 | B2 | The `/api/export/pdf`, `/api/export/build-report-pdf` and `/api/export/bom` routes are no longer called from the UI. PDFs and BoM moved client-side in P12.9. | Only `docx` and `build-report-md` are called from `app/project/[id]/export/page.tsx` | Delete them, or keep them deliberately as a headless API **(decide)**. |
 | B3 | ~~`components/TabBar.tsx` is orphaned since P7.14.~~ | CHANGELOG P7.20 | **Closed 2026-11-16 (P14.2):** deleted. |
 | B4 | ~~9 stale `.TODO` markers sit next to real files.~~ | e.g. `lib/export/pdf.tsx.TODO`, `lib/db/audit.ts.TODO`, `app/api/export/*/route.ts.TODO` | **Closed 2026-11-16 (P14.2):** deleted. |

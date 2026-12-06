@@ -39,11 +39,19 @@
 - **Refs:** Phase 14 exit criteria
 - **Result (2026-11-23):** done. Lint 0 errors / 0 warnings, typecheck clean, 127/127 tests pass. New hooks `lib/hooks/useMounted.ts` and `lib/hooks/useBrowserStorage.ts` (try/catch on every access; also closes the C4 follow-up for all 4 storage call sites, including the export page). Settings pages set state in `.then()`; catalog dialogs reset during render; `useAutosave` subscribes to the store and no longer saves on project load. `prefill.ts` now uses `INT4_MFU_FACTOR` for INT4 (same value, 0.85; no output change). Manual check in dev: theme toggle, sidebar collapse, onboarding / Quick Sizing / pricing banners persist across reload with no hydration warnings; GPU dialog resets on open; autosave shows Saving… → Saved and persists. Found: autosave runs twice per edit (open-items F5).
 
-### ☐ P14.3 — Remove dead catalog JSON + fix docs
+### ☑ P14.3 — Remove dead catalog JSON + fix docs
 - **Action:** Delete `data/gpus.json`, `data/servers.json`, `data/models.json`. Update README "Extending the tool". Propose the `docs/adding-a-gpu.md` change in chat (protected doc), then apply.
 - **Deliverable:** files removed; docs point to Settings → Catalogs / `data/seed/`
 - **Verify:** grep finds no reference to the removed files; app boots; catalogs load
 - **Refs:** open-items B1
+- **Result (2026-12-06):** done. Files deleted (no code read them). README "Extending the tool" and `docs/adding-a-gpu.md` (owner-approved) now point to Settings → Catalogs or `data/seed/*.seed.json` and explain insert-only seeding and the Docker rebuild. The guide also had other stale parts, now fixed: `fp32_tflops` removed (never stored), the supported-features list now says only `flash-attention-3` affects sizing, the throughput example is keyed by size bucket, and the link to the unwritten server guide is gone. PRD (owner-approved) §10 tree and 3 path mentions updated. Grep: only historical mentions remain (archive, migration notes). App boots on a fresh DB: 9 GPUs, 7 servers, 12 models; catalog pages return 200. Typecheck clean, tests green.
+
+### ☑ P14.3b — Throughput size bucket for 500B – 1.2T models
+- **Action:** `paramsToSizeBucket` sent every model above 200B to `405b`, so a 671B or 1.2T model used 405B benchmark numbers at "high" confidence. Add a `1t` bucket for > 500B (owner: models now go up to 1.2T parameters). No throughput data for `1t` yet, so these models use the analytical decode path (confidence "low").
+- **Deliverable:** `lib/sizing/catalog.ts` bucket; `tests/sizing/catalog.test.ts`
+- **Verify:** `npm test` green; 671B / 1T / 1.2T map to `1t`; 405B and 500B stay `405b`
+- **Refs:** owner request 2026-12-06
+- **Result (2026-12-06):** done. 11 new tests (failed before the fix), 138/138 pass; typecheck and lint clean. Output change: DeepSeek-V3 (671B) decode now uses the analytical estimate instead of 405B lookup data. The bucket uses total parameters; MoE models with few active parameters (DeepSeek-V3 activates 37B) may want active-parameter buckets later (open-items A6).
 
 ### ☐ P14.4 — Move `server-catalog.ts` out of the pure engine
 - **Action:** Move `lib/sizing/server-catalog.ts` to `lib/catalogs/server-catalog.ts`; update imports.

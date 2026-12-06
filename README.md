@@ -255,7 +255,12 @@ Generate:
 ## Extending the tool
 [Back to ToC](#model-sizing-app)
 ### Add a new GPU to the catalog
-Edit `data/gpus.json`. Each entry needs `vram_gb`, `fp16_tflops`, `fp8_tflops`, `memory_bandwidth_gbps`, `tdp_watts`, `interconnect`, `list_price_usd`. Sizing formulas pick it up automatically.
+GPUs, servers and LLM models live in the SQLite database. There are two ways to add one:
+
+- **In the app (recommended):** open **Settings → Catalogs → GPUs** and click Add. The new GPU is available at once and is marked `user`.
+- **As a shipped default:** add an entry to `data/seed/gpus.seed.json`. When the app starts it inserts any seed entry whose `id` is not in the database yet. It never changes rows that already exist. In Docker, the seed files are copied into the image, so rebuild it (`docker compose up --build`).
+
+Each entry needs `vram_gb`, `memory_bandwidth_gbps`, `fp16_tflops`, `tdp_watts` and `interconnect`; `fp8_tflops` and `list_price_usd` are optional. Sizing picks it up automatically.
 
 See [`docs/adding-a-gpu.md`](./docs/adding-a-gpu.md).
 
@@ -268,7 +273,10 @@ See [`docs/adding-explain-content.md`](./docs/adding-explain-content.md).
 Implement the `LlmProvider` interface in `lib/llm/provider.ts`. See [`docs/llm-provider-guide.md`](./docs/llm-provider-guide.md).
 
 ### Add a new server SKU
-Edit `data/servers.json`. Each entry needs `max_gpus`, supported GPU models, `rack_units`, `tdp_watts`, `list_price_usd`.
+Use **Settings → Catalogs → Servers**, or add an entry to `data/seed/servers.seed.json` (same seed rules as GPUs). A server lists its GPU configurations in `gpu_configs`: each has `gpu_id`, `gpu_count`, `interconnect`, `list_price_usd`, and the config marked `is_default` supplies the server's list price for sizing. Server-level fields include `rack_units` and `tdp_watts`.
+
+### Add a new LLM model
+Use **Settings → Catalogs → LLM Models**, or add an entry to `data/seed/models.seed.json` (same seed rules as GPUs).
 
 ---
 

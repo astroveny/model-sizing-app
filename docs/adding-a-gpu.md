@@ -1,6 +1,11 @@
 # Adding a GPU to the Catalog
 
-The GPU catalog lives at `data/gpus.json`. Adding a new GPU is a data-only change — no code changes needed. The sizing engine picks up new entries automatically.
+The GPU catalog lives in the SQLite database. There are two ways to add a GPU:
+
+- **Settings → Catalogs → GPUs** in the app. The GPU is available at once and is marked `user`.
+- **`data/seed/gpus.seed.json`** for GPUs that should ship as defaults. On start-up the seed loader inserts any entry whose `id` is not in the database yet. It never changes rows that already exist (use **Reset to seed** on the Catalogs page for that). In Docker the seed files are copied into the image, so rebuild it (`docker compose up --build`).
+
+Either way it is a data-only change: no code changes needed, and the sizing engine picks up the new GPU automatically.
 
 ---
 
@@ -17,7 +22,6 @@ Every GPU entry is a JSON object with this shape:
   "vram_gb": 141,
   "memory_type": "HBM3e",
   "memory_bandwidth_gbps": 4800,
-  "fp32_tflops": 67,
   "fp16_tflops": 989,
   "bf16_tflops": 989,
   "fp8_tflops": 1979,
@@ -55,7 +59,6 @@ Every GPU entry is a JSON object with this shape:
 | `vram_gb` | number | ✓ | Per-GPU VRAM in GB. |
 | `memory_type` | string | | `HBM2e`, `HBM3`, `HBM3e`, `GDDR6`. |
 | `memory_bandwidth_gbps` | number | ✓ | Peak HBM bandwidth in GB/s. **Critical for decode sizing.** |
-| `fp32_tflops` | number | | Peak TFLOPS at FP32 (dense, non-sparse). |
 | `fp16_tflops` | number | ✓ | Peak TFLOPS at FP16 (dense). **Critical for prefill sizing.** |
 | `bf16_tflops` | number | | Peak TFLOPS at BF16 (usually = FP16 for NVIDIA). |
 | `fp8_tflops` | number | | Peak TFLOPS at FP8. Required if you want FP8 sizing. |
@@ -87,16 +90,19 @@ The sharding decision logic (see `docs/sizing-math.md` §5.5) uses `intra_node` 
 
 ### Supported features
 
-The engine reads this array to adjust optimization defaults:
+Only one flag changes the sizing today:
 
-- `"flash-attention-3"` — MFU bumps by +0.05 automatically
-- `"fp8-native"` — FP8 sizing path enabled (requires `fp8_tflops`)
+- `"flash-attention-3"` — prefill MFU +0.05 when flash attention is enabled (`lib/sizing/prefill.ts`)
+
+The others are stored and shown, but the engine does not read them yet:
+
+- `"fp8-native"` — native FP8 support (FP8 sizing uses `fp8_tflops`)
 - `"transformer-engine"` — NVIDIA Transformer Engine support
 - `"mig"` — Multi-Instance GPU partitioning (GPUaaS multi-tenant scenarios)
 - `"sr-iov"` — AMD partitioning analog
 - `"sparsity-2-4"` — 2:4 structured sparsity
 
-Unknown feature flags are ignored. Add new ones to `lib/sizing/features.ts` to wire them into formulas.
+Unknown flags are ignored. To make a flag change the sizing, read it in the relevant `lib/sizing/*.ts` calculator.
 
 ---
 
@@ -115,7 +121,9 @@ From the vendor's official datasheet. **Never from reseller sites** — they pub
 
 ### Step 2 — add the entry
 
-Edit `data/gpus.json`. Append a new object to the `gpus` array. Keep the schema above.
+**Option A — in the app.** Open **Settings → Catalogs → GPUs** and click Add. The form has every field in the schema above.
+
+**Option B — as a shipped default.** Append a new object to the `gpus` array in `data/seed/gpus.seed.json`. Keep the schema above. Restart the app (or rebuild the Docker image) to load it.
 
 ```json
 {
@@ -129,19 +137,35 @@ Edit `data/gpus.json`. Append a new object to the `gpus` array. Keep the schema 
 
 ### Step 3 — add throughput data
 
-Edit `data/throughput.json` to add at least one realistic tokens/sec entry for the new GPU. The engine needs this for decode throughput estimates.
+Edit `data/throughput.json` to add at least one realistic tokens/sec entry for the new GPU. The engine uses it for decode throughput; without it, decode falls back to an analytical estimate.
+
+Entries are keyed by GPU id, then by **model size bucket** (not model name), then quantization, then batch size. Values are per-replica output tokens/sec.
 
 ```json
 {
   "h200-sxm": {
-    "llama-70b": {
+    "70b": {
       "fp16": { "batch_1": 42, "batch_8": 210, "batch_32": 580 },
       "fp8":  { "batch_1": 78, "batch_8": 380, "batch_32": 1050 }
     },
-    "mixtral-8x22b": { ... }
+    "1t": { ... }
   }
 }
 ```
+
+Size buckets (`paramsToSizeBucket` in `lib/sizing/catalog.ts`), by total parameter count:
+
+| Bucket | Parameters |
+|---|---|
+| `7b` | ≤ 10B |
+| `13b` | 10B – 16B |
+| `34b` | 16B – 45B |
+| `70b` | 45B – 100B |
+| `140b` | 100B – 200B |
+| `405b` | 200B – 500B |
+| `1t` | above 500B, including 1T-class models up to 1.2T and beyond |
+
+No GPU has `1t` data yet, so models above 500B (for example DeepSeek-V3 at 671B) always use the analytical estimate. Add `1t` entries only from measurements of models in that range; do not copy 405B numbers.
 
 **Where to get these numbers:**
 - MLPerf Inference results (authoritative for reviewed submissions)
@@ -153,11 +177,11 @@ If you only have partial data, leave others as `null` — the engine will fall b
 
 ### Step 4 — update server catalog (if needed)
 
-If this GPU goes into a new server platform, also edit `data/servers.json`. See `docs/adding-a-server.md` (TODO — not yet written).
+If this GPU goes into a new server platform, add the server in **Settings → Catalogs → Servers**, or add it to `data/seed/servers.seed.json`. Each server lists its GPU configurations in `gpu_configs` (`gpu_id`, `gpu_count`, `interconnect`, `list_price_usd`); the config marked `is_default` supplies the server's list price.
 
 ### Step 5 — add to supported GPU dropdowns
 
-The Discovery → Hardware form reads from `data/gpus.json` automatically, so no UI code change needed. Your new GPU appears in the `preferredGpu` dropdown.
+The Discovery → Hardware form reads the GPU catalog from the database, so no UI code change is needed. Your new GPU appears in the `preferredGpu` dropdown.
 
 ### Step 6 — test
 
@@ -247,7 +271,7 @@ Add a test fixture in `tests/fixtures/sample-projects.json` using your new GPU t
 ## 5. Proposing changes
 
 Since this is an internal tool, submit catalog additions as a PR with:
-1. The new entry
+1. The new entry in `data/seed/gpus.seed.json`
 2. At least one throughput data point (with source)
 3. Updated `tests/fixtures/sample-projects.json` if it enables a new sizing scenario
 4. Sources linked in the entry's `sources` array

@@ -218,7 +218,7 @@ type DiscoveryState = {
   hardware: {
     preferredVendor: 'nvidia' | 'amd' | 'either'
     preferredGpu?: string         // e.g., 'H100-80GB'
-    preferredServer?: string      // NEW v0.4b: server SKU id from data/servers.json
+    preferredServer?: string      // NEW v0.4b: server SKU id from the server catalog
     cooling: 'air' | 'liquid' | 'either'
     networking: '25G' | '100G' | '400G' | 'infiniband'
   }
@@ -984,7 +984,7 @@ Fast project creation for demos, discovery-call starters, or rough-order-of-magn
 #### 6.6.2 Flow
 
 Step 1 — **Objective** (free-text): "What are you trying to do?"
-Step 2 — **Model choice**: "I know the model" (fuzzy match against `data/models.json`) or "Let the app recommend" (rule-based v0.4a, LLM-assisted v0.4b)
+Step 2 — **Model choice**: "I know the model" (fuzzy match against the LLM model catalog) or "Let the app recommend" (rule-based v0.4a, LLM-assisted v0.4b)
 Step 3 — **Scale**: concurrent users (number input + slider)
 Step 4 — **Latency sensitivity**: Real-time chat (< 5s) / Responsive (< 15s) / Batch / no preference
 Step 5 — **Deployment**: pattern (internal/external-api/gpuaas/saas) + target (on-prem/cloud/either)
@@ -1005,7 +1005,7 @@ On submit:
 
 #### 6.6.4 Rule-based recommender (v0.4a)
 
-Lives in `lib/quick-sizing/recommender.ts`. Pure function. Returns up to 3 candidates from `data/models.json` with plain-English rationale.
+Lives in `lib/quick-sizing/recommender.ts`. Pure function. Returns up to 3 candidates from the LLM model catalog with plain-English rationale.
 
 - < 50 concurrent + responsive/batch → 7B–13B class candidates
 - 50–500 concurrent → 7B–70B based on latency sensitivity
@@ -1703,11 +1703,13 @@ ml-sizer/
 │       └── ids.ts                  # uuid helpers
 │
 ├── data/
-│   ├── gpus.json                   # GPU catalog
-│   ├── servers.json                # server catalog
+│   ├── seed/                       # catalog defaults, loaded into SQLite on boot (insert-only)
+│   │   ├── gpus.seed.json
+│   │   ├── servers.seed.json
+│   │   ├── models.seed.json
+│   │   └── workload-references.seed.json
 │   ├── instances.json              # cloud instances
-│   ├── throughput.json             # benchmark lookup
-│   ├── models.json                 # known model catalog
+│   ├── throughput.json             # benchmark lookup (size buckets 7b … 1t)
 │   └── explain/                    # field explanations
 │       ├── workload.json
 │       ├── hardware.json
