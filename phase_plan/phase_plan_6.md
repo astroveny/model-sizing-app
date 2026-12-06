@@ -59,11 +59,12 @@
 - **Refs:** open-items B6
 - **Result (2026-12-06):** done. `git mv` to `lib/catalogs/server-catalog.ts`; its type imports now use `@/lib/sizing/*`; the 5 export routes import from the new path. No file under `lib/sizing/` imports `lib/db`, `lib/catalogs`, drizzle, better-sqlite3, `fs` or `path`. Typecheck and lint clean, 138/138 tests pass.
 
-### ☐ P14.5 — Engine snapshot tests
+### ☑ P14.5 — Engine snapshot tests
 - **Action:** Write the 5 missing sizing tests (memory, prefill, decode, capacity, llm provider) and delete their `.TODO` files. Add a snapshot test of `computeSizing` over all fixtures in `tests/fixtures/sample-projects.json`, plus a high-concurrency fixture (Llama-70B FP16, 1,000 users).
 - **Deliverable:** tests + committed snapshots (pre-fix baseline)
 - **Verify:** `npm test` green
 - **Refs:** open-items A5
+- **Result (2026-12-06):** done. Unit tests: `memory`, `prefill`, `decode`, `capacity` (hand-calculated values) and `tests/llm/provider.test.ts` (factory, OpenAI-compatible error mapping, retry; no network); 5 `.TODO` files deleted. Snapshot test `tests/sizing/snapshot.test.ts` runs every fixture through the Build page's mapper and a seed-built catalog (`tests/helpers/seed-catalog.ts`). To share that mapper, `toSizingInput` moved unchanged from `useBuildDerived.ts` to `lib/sizing/input.ts`. Fixtures added: Llama-70B FP16 × 1,000 users (H100), DeepSeek-V3 671B FP8 MoE (H200), 1.2T MoE FP8 (B200). Baseline: 70B × 50 users → 16 GPUs; 70B × 1,000 users → **2,880 GPUs** (TP 8 × PP 6 = 48 per replica, 2.68 TB KV each, 60 replicas; open-items A1); DeepSeek-V3 → 512; 1.2T → 288. 184/184 tests pass; typecheck and lint clean. Found: two more copies of the mapper in the exporters behave differently (open-items A7 → P14.8).
 
 ### ☐ P14.6 — KV per replica + avg-context capacity
 - **Action:**
@@ -81,7 +82,8 @@
 ### ☐ P14.8 — Unified `ReportModel`
 - **Action:** `lib/export/report-model.ts` extracts once from project + sizing + overrides; Proposal PDF, DOCX, JSON BoM and Build Report PDF/MD render from it. Remove the duplicate logic in `build-bom-export.ts` / `build-report-extract.ts`.
 - **Verify:** existing export tests green; the 5 outputs for the fixture project match the pre-change outputs (apart from intended fixes)
-- **Refs:** v0.6 A.6 §6.4; D3
+- **Also:** exports map Discovery → `SizingInput` with `lib/sizing/input.ts` (the Build page's mapper); delete the copies in `build-report-extract.ts` and `build-bom-export.ts` (open-items A7).
+- **Refs:** v0.6 A.6 §6.4; D3; open-items A7
 
 ### ☐ P14.9 — Remove unused export routes
 - **Action:** Delete `app/api/export/pdf`, `app/api/export/build-report-pdf`, `app/api/export/bom` (and their `.TODO`s).

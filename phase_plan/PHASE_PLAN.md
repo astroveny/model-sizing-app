@@ -36,7 +36,7 @@
 | 11 | UX Polish Round 2 | ☑ done |
 | 12 | Server & BoM Override | ☑ done |
 | 13 | Dynamic Catalogs + UX Additions | ☑ done |
-| 14 | Foundation: clean-up, engine correctness, simplification | ◐ P14.1–P14.4 done |
+| 14 | Foundation: clean-up, engine correctness, simplification | ◐ P14.1–P14.5 done |
 | 15 | Two-phase app shell + stack catalog | ☐ proposed |
 | 16 | Inference validation (T0/T1 + T5) | ☐ proposed |
 | 17 | Integration graph + add-on suggestions | ☐ proposed |
@@ -46,7 +46,7 @@
 | 21 | RAG, agents, applications + cross-cutting | ☐ proposed |
 | 22 | Engineering report + drift | ☐ proposed |
 
-**Next step:** [P14.5 — Engine snapshot tests](./phase_plan_6.md#-p145--engine-snapshot-tests)
+**Next step:** [P14.6 — KV per replica + avg-context capacity](./phase_plan_6.md#-p146--kv-per-replica--avg-context-capacity)
 
 ---
 
