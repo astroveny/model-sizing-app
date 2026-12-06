@@ -74,6 +74,24 @@
 - **Verify:** regression test: raising `concurrentUsers` 10 → 1,000 grows replicas, not TP/PP per replica beyond what one replica's batch needs
 - **Refs:** v0.6 A.7 §7.1; open-items A1, A2
 
+### ☐ P14.6b — Attention-aware KV cache (MLA, sliding window, hybrid)
+- **Action:**
+  - Propose the `docs/sizing-math.md` §2 change and the PRD §5 catalog fields in chat first.
+  - Add optional LLM-model catalog fields (migration + seed + Settings form + extraction prompt): `attention_type` (`gqa` default · `mla` · `hybrid`), `kv_lora_rank` and `qk_rope_head_dim` (MLA), `sliding_window` and `full_attention_layers` (sliding-window / hybrid models).
+  - `memory.ts` and the analytical decode path: KV bytes per token by attention type: GQA = 2 × layers × KV heads × head dim × bytes; MLA = layers × (kv_lora_rank + qk_rope_head_dim) × bytes; sliding-window layers hold at most `sliding_window` tokens; layers without attention hold none.
+  - Seed: DeepSeek-V3 as MLA (512 + 64); Gemma 2 with its 4,096-token window on half the layers.
+- **Deliverable:** catalog fields; KV formula per attention type; updated seed
+- **Verify:** DeepSeek-V3 KV per token = 61 × 576 × 2 bytes (≈ 1.78× less than today); Gemma 2 KV stops growing on window layers past 4,096 tokens; GQA models unchanged in the snapshot diff
+- **Refs:** open-items A8; owner request 2026-12-06 (models up to 1.2T)
+
+### ☐ P14.6c — Import model architecture from Hugging Face `config.json`
+- **Action:**
+  - Settings → Catalogs → LLM Models: "Import from Hugging Face" takes an `org/name` id, fetches `config.json` (optional HF token for gated models) and maps `num_hidden_layers`, `num_key_value_heads`, `head_dim` (or `hidden_size / num_attention_heads`), `max_position_embeddings`, and the P14.6b fields (`kv_lora_rank`, `qk_rope_head_dim`, `sliding_window`, layer types). No LLM involved. Air-gapped installs keep manual entry and Extract from URL.
+  - When a project's model is not in the catalog and the mapper borrows another model's architecture or the size table, add an engine note ("KV estimated: model not in catalog") shown on the Build page and in reports.
+- **Deliverable:** import action + mapper in `lib/catalogs/`; engine note
+- **Verify:** importing `meta-llama/Llama-3.1-70B` gives 80 / 8 / 128; importing `deepseek-ai/DeepSeek-V3` gives MLA 512 + 64; a 140B dense project not in the catalog shows the note
+- **Refs:** open-items A9
+
 ### ☐ P14.7 — `Finding` / `Rule` types
 - **Action:** Create `lib/stack/types.ts` (`Finding`, `Rule`, `TierStatus`). Convert engine notes to `Finding[]` at the boundary; Build page `EngineNotes` renders findings.
 - **Verify:** Build page shows the same notes; typecheck green
