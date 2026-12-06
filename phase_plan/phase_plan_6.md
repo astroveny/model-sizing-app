@@ -53,10 +53,11 @@
 - **Refs:** owner request 2026-12-06
 - **Result (2026-12-06):** done. 11 new tests (failed before the fix), 138/138 pass; typecheck and lint clean. Output change: DeepSeek-V3 (671B) decode now uses the analytical estimate instead of 405B lookup data. The bucket uses total parameters; MoE models with few active parameters (DeepSeek-V3 activates 37B) may want active-parameter buckets later (open-items A6).
 
-### ☐ P14.4 — Move `server-catalog.ts` out of the pure engine
+### ☑ P14.4 — Move `server-catalog.ts` out of the pure engine
 - **Action:** Move `lib/sizing/server-catalog.ts` to `lib/catalogs/server-catalog.ts`; update imports.
 - **Verify:** no file under `lib/sizing/` imports `lib/db` or `lib/catalogs/index`; typecheck green
 - **Refs:** open-items B6
+- **Result (2026-12-06):** done. `git mv` to `lib/catalogs/server-catalog.ts`; its type imports now use `@/lib/sizing/*`; the 5 export routes import from the new path. No file under `lib/sizing/` imports `lib/db`, `lib/catalogs`, drizzle, better-sqlite3, `fs` or `path`. Typecheck and lint clean, 138/138 tests pass.
 
 ### ☐ P14.5 — Engine snapshot tests
 - **Action:** Write the 5 missing sizing tests (memory, prefill, decode, capacity, llm provider) and delete their `.TODO` files. Add a snapshot test of `computeSizing` over all fixtures in `tests/fixtures/sample-projects.json`, plus a high-concurrency fixture (Llama-70B FP16, 1,000 users).

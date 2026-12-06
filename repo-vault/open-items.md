@@ -22,7 +22,7 @@ Last reviewed: 2026-12-06. Each item has a suggested action. Items marked **(dec
 | B3 | ~~`components/TabBar.tsx` is orphaned since P7.14.~~ | CHANGELOG P7.20 | **Closed 2026-11-16 (P14.2):** deleted. |
 | B4 | ~~9 stale `.TODO` markers sit next to real files.~~ | e.g. `lib/export/pdf.tsx.TODO`, `lib/db/audit.ts.TODO`, `app/api/export/*/route.ts.TODO` | **Closed 2026-11-16 (P14.2):** deleted. |
 | B5 | ~~`STRUCTURE.md` contains the original skeleton-unzip instructions and is no longer accurate.~~ | | **Closed 2026-11-16 (P14.2):** deleted. |
-| B6 | `lib/sizing/server-catalog.ts` does DB I/O inside `lib/sizing/`, which by convention must be pure. | File header: "Server-only — imports … getDb" | Move it to `lib/catalogs/`. |
+| B6 | ~~`lib/sizing/server-catalog.ts` does DB I/O inside `lib/sizing/`, which by convention must be pure.~~ | | **Closed 2026-12-06 (P14.4):** moved to `lib/catalogs/server-catalog.ts`. |
 
 ## C. Documentation and process consistency
 

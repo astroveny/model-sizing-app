@@ -118,6 +118,7 @@ All notable changes to this project will be documented here. Follow [Keep a Chan
 - Renamed `vault/` → `repo-vault/` (2026-12-06) so the docs folder is not confused with HashiCorp Vault (a product in the AI-platform stack catalog). Path references updated in CLAUDE.md, README, phase plans, PRD, CHANGELOG and decision records; no content changes.
 - P14.3: removed dead catalog JSON (2026-12-06). Deleted `data/gpus.json`, `data/servers.json`, `data/models.json` (no code read them). README "Extending the tool", `docs/adding-a-gpu.md` and PRD §10 now point to Settings → Catalogs or `data/seed/*.seed.json`, with insert-only seeding and Docker rebuild notes. Guide also corrected: no `fp32_tflops`, only `flash-attention-3` affects sizing, throughput keyed by size bucket. Fresh-DB boot: 9 GPUs / 7 servers / 12 models. Closes open-items B1.
 - P14.3b: `1t` throughput bucket for models above 500B, up to 1.2T and beyond (2026-12-06). Before, every model > 200B used `405b` lookup data at "high" confidence. Output change: DeepSeek-V3 (671B) now uses the analytical decode estimate. 11 new tests; 138/138 passing. MoE active-parameter bucketing logged as open-items A6.
+- P14.4: moved `lib/sizing/server-catalog.ts` to `lib/catalogs/server-catalog.ts` (2026-12-06) so the sizing engine has no DB I/O; 5 export routes updated. Typecheck and lint clean, 138/138 tests passing. Closes open-items B6.
 
 ### Changed
 - app/project/[id]/layout.tsx: removed header breadcrumb and TabBar; layout is now ProjectHydrator + children

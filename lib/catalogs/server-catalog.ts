@@ -3,8 +3,8 @@
 
 import { listGpus, listServers, listLlmModels } from "@/lib/catalogs/index";
 import { adaptGpu, adaptServer, adaptModel } from "@/lib/catalogs/adapters";
-import type { Gpu, Server, ModelCatalogEntry } from "./types";
-import type { CatalogSnapshot } from "./catalog";
+import type { Gpu, Server, ModelCatalogEntry } from "@/lib/sizing/types";
+import type { CatalogSnapshot } from "@/lib/sizing/catalog";
 
 export function getGpus(): Gpu[] {
   return listGpus().map(adaptGpu);
