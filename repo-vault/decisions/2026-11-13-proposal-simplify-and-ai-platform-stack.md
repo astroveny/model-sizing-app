@@ -32,7 +32,7 @@ Rough size: ~19k lines of TS/TSX (app 3.2k, components 7.9k, lib 6.8k, tests 1.6
 
 ### Correctness issues to fix before extending
 
-These matter most for the "validate my deployment" goal (details in `vault/open-items.md` §A):
+These matter most for the "validate my deployment" goal (details in `repo-vault/open-items.md` §A):
 
 1. **Likely KV cache double-counting.** `docs/sizing-math.md` defines the KV total as `kv_per_request × max_concurrent_in_flight` (per replica). The code passes `concurrentUsers` (total) instead, so all users' KV lands in *one* replica's memory (which drives TP/PP), and then replicas are multiplied on top. Hand estimate for Llama-70B FP16 with 8k context: ~2.7 GB KV per request → 1,000 users ≈ 2.7 TB in a single replica. **Confirmed 2026-11-15:** at 1,000 users the engine sizes 2,736 H100s (48 per replica × 57 replicas).
 2. **KV per request uses the max context.** The capacity math should use average in + out tokens. The max context is for the fit check only.
@@ -220,7 +220,7 @@ Parsers are deterministic code, not the LLM. The LLM is only an optional fallbac
 Proposed phase IDs continue after Phase 13. They would be written into `phase_plan/` only after approval.
 
 **Stage 0: Foundation (Phase 14)**
-- Clean up `vault/open-items.md` §B and §C.
+- Clean up `repo-vault/open-items.md` §B and §C.
 - Snapshot current engine outputs, then fix the KV sizing (A1/A2); write the 5 missing sizing tests.
 - Add the `Finding` / `Rule` types; render existing engine notes as Findings.
 - D3 items as decided.
@@ -317,7 +317,7 @@ Performance tests can't show whether quantization or a model swap hurt quality. 
 - **Scope:** regression check of *served config vs reference*, on a small task set per use case (e.g. a coding set, an MMLU-style knowledge set). Not a golden-set programme or a CI gate.
 - **Generate:** an lm-eval command pointing at the served OpenAI-compatible endpoint and at the reference.
 - **Import:** lm-eval results JSON → finding per task: "FP8 TP2 within 1 point of BF16 on X: pass" / "−4.2 points: warn".
-- Gotchas to carry over (from AI-platform `vault/explanation/llm-eval-harness-gotchas.md`): Python-only code benchmarks overstate quality for other languages; fill-in-the-middle needs a different harness.
+- Gotchas to carry over (from AI-platform `repo-vault/explanation/llm-eval-harness-gotchas.md`): Python-only code benchmarks overstate quality for other languages; fill-in-the-middle needs a different harness.
 
 ### 4.3 AI-platform stack project (D9)
 

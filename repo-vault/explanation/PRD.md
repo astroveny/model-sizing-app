@@ -1323,7 +1323,7 @@ Given a fixed setup (GPU × count, TP/PP/EP, precision, `max_model_len`, `max_nu
 - Calibration uses **direct** runs only, excluding runs flagged `clientBottleneck`.
 
 ### 7.10 Validation catalog (v0.6)
-Rules per tier (T0–T7 + cross-cutting), each with `id`, severity logic, required inputs and reference. Initial set as listed in `vault/decisions/2026-11-13-proposal-simplify-and-ai-platform-stack.md`, Part 3 "Validation catalog per tier". Rules are data with pure evaluator functions in `lib/stack/rules/`. Rules for a `not-used` tier or layer return `skipped`.
+Rules per tier (T0–T7 + cross-cutting), each with `id`, severity logic, required inputs and reference. Initial set as listed in `repo-vault/decisions/2026-11-13-proposal-simplify-and-ai-platform-stack.md`, Part 3 "Validation catalog per tier". Rules are data with pure evaluator functions in `lib/stack/rules/`. Rules for a `not-used` tier or layer return `skipped`.
 
 ### 7.11 Integration graph (v0.6)
 - Interface vocabulary (~12): `openai-chat-api`, `openai-embeddings-api`, `rerank-api`, `mcp`, `prometheus-metrics`, `otel-traces`, `oidc`, `s3-object-store`, `k8s-gpu-resource`, `vector-store`, `kv-cache-store`, `model-registry`.
@@ -1614,7 +1614,7 @@ See `phase_plan/phase_plan_6.md`: foundation and KV fix (14), two-phase shell + 
 ```
 ml-sizer/
 ├── README.md                       # setup + run instructions
-├── vault/
+├── repo-vault/
 │   ├── explanation/PRD.md          # this document
 │   ├── decisions/CHANGELOG.md      # version history
 │   ├── decisions/YYYY-MM-DD-*.md   # dated PRD addenda, proposals
@@ -1988,7 +1988,7 @@ Minimum pairings:
 | v0.4a | 2026-04-22 | Claude + owner | §6.1 required/skippable/optional field classes with full classification table and defaults; §6.6 Quick Sizing mode with rule-based recommender (LLM-assist stub to be activated in v0.4b); §5.1 adds `_skipped`, `_source`; §6.0 sidebar reorder + ML Sizer home link; §6.2 explicit Apply flow for RFI; §13.9 accessible text rules |
 | v0.4b | 2026-04-22 | Claude + owner | **§8.5 multi-model LLM routing** with per-feature exclusive assignment, encrypted credential storage, `/settings` page replacing v0.4a stub. **§5.1 adds** `hardware.preferredServer`, `build.bomOverrides`, `LlmFeatureId`, `ConfiguredModel`, `settings` store slice. **§5.2 adds** `configured_models`, `settings_kv` tables. **§6.4 adds** BoM override UI (§6.4.x) and export behavior (§6.4.y). **§6.6.3 updated** Quick Sizing step 2 for LLM-assist; **§6.6.5** LLM-assist recommender spec (activates v0.4a stub). **§6.2.y** routes RFI extraction through assigned model. |
 | v0.5 | 2026-04-26 | Claude + owner | **§8.6 Dynamic Catalogs:** hybrid seed + DB storage for servers, GPUs, LLM models; append-only seed merge on boot; admin UI at `/settings/catalogs/*`; manual + URL-assisted entry with `catalog-extract` LLM feature; origin tracking (`seed` / `seed-edited` / `user`). **§5.2** adds 5 new tables (servers, server_gpu_configs, gpus, llm_models, workload_references). **§5.1 `LlmFeatureId`** adds `catalog-extract`. **§8.5.x** disabled-state + dynamic button labels (fixes "Ask Claude" routing regression). **§6.0.z** sidebar version display (build SHA + date from build-time env vars). **§6.1.z** Workload tab reference URLs block. **§6.5.x** ExplainBox maximize / modal view. |
-| v0.6 | 2026-11-16 | Claude + owner | Two app phases (Pre-sales / Platform Engineering, §1.1, §2.1, §3.1, §6.0.1, §6.7); AI-platform T0–T7 taxonomy imported as catalog (§6.8); per-tier validation catalog (§6.9, §7.10), integration graph (§6.10, §7.11), config parsers; bench-LLM and lm-eval file integration (§6.11); performance profiles: reference / predicted / measured (§7.9); inverse path (§7.8); workload presets (§7.12); Kong-first gateway; KV-per-replica and avg-context corrections (§7.1.1, §7.1.5); unified ReportModel + unused export routes removed (§6.4.z); LLM routing default + override (§8.5.3, §8.5.7); §5.1.x / §5.2 data model additions; §9 points to Phases 14–22; §10 tree updated for `vault/` and v0.6 modules; §12.1 Q3 and Q5 closed. Source: `vault/decisions/2026-11-15-prd-v0.6-platform-advisor.md`. |
+| v0.6 | 2026-11-16 | Claude + owner | Two app phases (Pre-sales / Platform Engineering, §1.1, §2.1, §3.1, §6.0.1, §6.7); AI-platform T0–T7 taxonomy imported as catalog (§6.8); per-tier validation catalog (§6.9, §7.10), integration graph (§6.10, §7.11), config parsers; bench-LLM and lm-eval file integration (§6.11); performance profiles: reference / predicted / measured (§7.9); inverse path (§7.8); workload presets (§7.12); Kong-first gateway; KV-per-replica and avg-context corrections (§7.1.1, §7.1.5); unified ReportModel + unused export routes removed (§6.4.z); LLM routing default + override (§8.5.3, §8.5.7); §5.1.x / §5.2 data model additions; §9 points to Phases 14–22; §10 tree updated for `repo-vault/` and v0.6 modules; §12.1 Q3 and Q5 closed. Source: `repo-vault/decisions/2026-11-15-prd-v0.6-platform-advisor.md`. |
 
 ---
 

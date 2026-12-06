@@ -211,7 +211,7 @@
   9. Discovery dropdowns: reflect any catalog edits within one render cycle (no page reload needed)
 - **Deliverable:** CHANGELOG entry
 - **Refs:** PRD §8.6.8
-- **Result (2026-11-15):** passed. Not verified: Ask AI in modal, Extract from URL (no LLM configured), container build SHA. Findings F1–F4 in `vault/open-items.md`.
+- **Result (2026-11-15):** passed. Not verified: Ask AI in modal, Extract from URL (no LLM configured), container build SHA. Findings F1–F4 in `repo-vault/open-items.md`.
 
 ---
 

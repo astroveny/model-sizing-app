@@ -59,7 +59,7 @@
 ## Purpose & conventions
 
 > **Purpose:** Step-by-step build plan with stable numeric identifiers. Reference any step as `P{phase}.{step}` (e.g., `P2.4`) when editing, updating, or troubleshooting.
-> **Companion docs:** [PRD.md](../vault/explanation/PRD.md) §9 (phased delivery), [README.md](../README.md) (user-facing), [docs/sizing-math.md](../docs/sizing-math.md).
+> **Companion docs:** [PRD.md](../repo-vault/explanation/PRD.md) §9 (phased delivery), [README.md](../README.md) (user-facing), [docs/sizing-math.md](../docs/sizing-math.md).
 > **Status:** Living document. Steps can be re-ordered within a phase but IDs remain stable once assigned.
 
 ### Working conventions

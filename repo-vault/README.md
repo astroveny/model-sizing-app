@@ -1,6 +1,6 @@
-# Vault
+# repo-vault
 
-Project knowledge base. Code-adjacent docs (`docs/*.md`) and the build plan (`phase_plan/`) stay where they are. They are cited from source comments and CLAUDE.md.
+Project knowledge base (named `repo-vault` so it is not confused with HashiCorp Vault in the stack catalog). Code-adjacent docs (`docs/*.md`) and the build plan (`phase_plan/`) stay where they are. They are cited from source comments and CLAUDE.md.
 
 | Folder / file | What goes here |
 |---|---|
@@ -28,4 +28,4 @@ The dated addenda are historical. Their content has already been merged into `ex
 |---|---|
 | [PRD.md](./explanation/PRD.md) | Product requirements: the source of truth (v0.6) |
 
-Related explanations outside the vault: [`docs/sizing-math.md`](../docs/sizing-math.md), [`docs/adding-a-gpu.md`](../docs/adding-a-gpu.md), [`docs/adding-explain-content.md`](../docs/adding-explain-content.md), [`docs/llm-provider-guide.md`](../docs/llm-provider-guide.md).
+Related explanations outside `repo-vault/`: [`docs/sizing-math.md`](../docs/sizing-math.md), [`docs/adding-a-gpu.md`](../docs/adding-a-gpu.md), [`docs/adding-explain-content.md`](../docs/adding-explain-content.md), [`docs/llm-provider-guide.md`](../docs/llm-provider-guide.md).

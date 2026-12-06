@@ -1,7 +1,7 @@
 # Phase Plan 6: Phases 14–22 (Platform Advisor)
 
 > **Status:** Proposed 2026-11-15. Phases 14 and 15 are detailed. Phases 16–22 have goals, exit criteria and step outlines; each one gets detailed steps when it starts.
-> **Refs:** PRD v0.6 addendum [`vault/decisions/2026-11-15-prd-v0.6-platform-advisor.md`](../vault/decisions/2026-11-15-prd-v0.6-platform-advisor.md) (cited below as "v0.6 §…"). Decisions D1–D10 are in [`vault/decisions/2026-11-13-proposal-simplify-and-ai-platform-stack.md`](../vault/decisions/2026-11-13-proposal-simplify-and-ai-platform-stack.md).
+> **Refs:** PRD v0.6 addendum [`repo-vault/decisions/2026-11-15-prd-v0.6-platform-advisor.md`](../repo-vault/decisions/2026-11-15-prd-v0.6-platform-advisor.md) (cited below as "v0.6 §…"). Decisions D1–D10 are in [`repo-vault/decisions/2026-11-13-proposal-simplify-and-ai-platform-stack.md`](../repo-vault/decisions/2026-11-13-proposal-simplify-and-ai-platform-stack.md).
 > **Gate:** P14.1 applied the v0.6 addendum to the PRD on 2026-11-16 (owner-approved).
 
 ---
@@ -10,10 +10,10 @@
 
 **Goal:** Remove dead weight, fix the KV sizing, and simplify exports and LLM routing so later phases add modules instead of touching everything.
 
-**Exit criteria:** Typecheck, lint and tests green. No dead files from `vault/open-items.md` §B. KV sized per replica with regression tests. One `ReportModel` behind all exports. LLM features fall back to a default model. `Finding` type in place.
+**Exit criteria:** Typecheck, lint and tests green. No dead files from `repo-vault/open-items.md` §B. KV sized per replica with regression tests. One `ReportModel` behind all exports. LLM features fall back to a default model. `Finding` type in place.
 
 ### ☑ P14.1 — Apply PRD v0.6
-- **Action:** After owner approval, apply the v0.6 addendum section by section to `vault/explanation/PRD.md`; add the revision-log row; mark the addendum "applied".
+- **Action:** After owner approval, apply the v0.6 addendum section by section to `repo-vault/explanation/PRD.md`; add the revision-log row; mark the addendum "applied".
 - **Deliverable:** updated PRD
 - **Verify:** every A.x section is reflected in the PRD; addendum status = applied
 - **Refs:** v0.6 all
@@ -133,7 +133,7 @@
 - **Refs:** v0.6 A.6 §6.8; D9
 
 ### ☐ P15.7 — Quick Sizing merge decision
-- **Action:** With the new shell in place, decide: keep Quick Sizing, or make it "Discovery pre-filled with defaults". Record a decision in `vault/decisions/`.
+- **Action:** With the new shell in place, decide: keep Quick Sizing, or make it "Discovery pre-filled with defaults". Record a decision in `repo-vault/decisions/`.
 - **Refs:** D3
 
 ### ☐ P15.8 — Smoke test
