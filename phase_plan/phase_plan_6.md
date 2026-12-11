@@ -73,6 +73,7 @@
   - Update snapshots with a reviewed diff; record the before/after for the high-concurrency fixture in the CHANGELOG.
 - **Verify:** regression test: raising `concurrentUsers` 10 → 1,000 grows replicas, not TP/PP per replica beyond what one replica's batch needs
 - **Refs:** v0.6 A.7 §7.1; open-items A1, A2
+- **Status (2026-12-06):** proposal written — [`repo-vault/decisions/2026-12-06-proposal-p14.6-kv-per-replica.md`](../repo-vault/decisions/2026-12-06-proposal-p14.6-kv-per-replica.md). Waiting for owner decision on batch cap (32 constant) and concurrency floor; then apply the `docs/sizing-math.md` change and implement.
 
 ### ☐ P14.6b — Attention-aware KV cache (MLA, sliding window, hybrid)
 - **Action:**
