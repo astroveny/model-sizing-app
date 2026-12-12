@@ -4,6 +4,7 @@
 
 import type { SizingInput, DecodeResult, ShardingResult } from "./types";
 import { lookupThroughput, paramsToSizeBucket } from "./catalog";
+import { batchPerReplica } from "./memory";
 
 /** Memory Bandwidth Utilization — achievable with vLLM/TRT-LLM on modern GPUs */
 const DEFAULT_MBU = 0.70;
@@ -50,7 +51,7 @@ export function computeDecode(
   sharding: ShardingResult
 ): DecodeResult {
   const bucket = paramsToSizeBucket(input.paramsB);
-  const batchSize = Math.min(32, Math.max(1, input.concurrentUsers)) as 1 | 8 | 32;
+  const batchSize = batchPerReplica(input.concurrentUsers); // same batch memory.ts sizes KV for
   const nearestBatch = batchSize >= 16 ? 32 : batchSize >= 4 ? 8 : 1;
 
   const lookupTps = lookupThroughput(

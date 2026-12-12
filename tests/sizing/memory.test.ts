@@ -4,7 +4,13 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { vramModelGb, kvCachePerRequestGb, computeMemory } from "@/lib/sizing/memory";
+import {
+  vramModelGb,
+  kvCachePerRequestGb,
+  computeMemory,
+  batchPerReplica,
+  MAX_BATCH_PER_REPLICA,
+} from "@/lib/sizing/memory";
 import { input } from "../helpers/sizing-input";
 
 describe("vramModelGb", () => {
@@ -40,21 +46,45 @@ describe("kvCachePerRequestGb", () => {
   });
 });
 
+describe("batchPerReplica", () => {
+  it("is concurrent users, capped at MAX_BATCH_PER_REPLICA (32), at least 1", () => {
+    expect(MAX_BATCH_PER_REPLICA).toBe(32);
+    expect(batchPerReplica(0)).toBe(1);
+    expect(batchPerReplica(10)).toBe(10);
+    expect(batchPerReplica(32)).toBe(32);
+    expect(batchPerReplica(1000)).toBe(32);
+  });
+});
+
+// P14.6 — KV per replica. Ref: docs/sizing-math.md §2.2, §2.3.
+// KV/token = 327,680 B. Avg context = 512 + 256 = 768 tokens → 0.25165824 GB/seq.
+// Max context = 8,192 tokens → 2.68435456 GB/seq.
 describe("computeMemory", () => {
-  it("adds 15% overhead on weights + KV", () => {
+  it("sizes KV for the replica's batch at avg context (50 users → batch 32)", () => {
     const m = computeMemory(input());
     expect(m.vramModelGb).toBe(140);
+    expect(m.batchPerReplica).toBe(32);
     expect(m.kvCachePerRequestGb).toBeCloseTo(2.68435456, 8);
-    expect(m.kvCacheTotalGb).toBeCloseTo(134.217728, 6);
-    expect(m.vramOverheadGb).toBeCloseTo(0.15 * (140 + 134.217728), 6);
-    expect(m.vramTotalGb).toBeCloseTo(315.3503872, 6);
+    expect(m.kvCachePerSeqAvgGb).toBeCloseTo(0.25165824, 8);
+    expect(m.kvCacheTotalGb).toBeCloseTo(32 * 0.25165824, 6); // 8.05306368
+    expect(m.vramOverheadGb).toBeCloseTo(0.15 * (140 + 8.05306368), 6);
+    expect(m.vramTotalGb).toBeCloseTo(1.15 * (140 + 8.05306368), 6);
   });
 
-  // Pre-P14.6 behaviour (open-items A1): KV is sized for ALL concurrent users in
-  // one replica, using max context. P14.6 changes this to in-flight sequences per
-  // replica with avg context; this test is expected to change then.
-  it("pre-P14.6: KV total = KV per request × all concurrent users", () => {
-    const m = computeMemory(input({ concurrentUsers: 1000 }));
-    expect(m.kvCacheTotalGb).toBeCloseTo(2.68435456 * 1000, 4);
+  it("KV per replica does not grow with users past the batch cap", () => {
+    const m50 = computeMemory(input({ concurrentUsers: 50 }));
+    const m1000 = computeMemory(input({ concurrentUsers: 1000 }));
+    expect(m1000.kvCacheTotalGb).toBeCloseTo(m50.kvCacheTotalGb, 10);
+  });
+
+  it("one max-context request must fit: floor at KV of one max-length sequence", () => {
+    // 2 users × 0.2517 GB = 0.50 GB < 2.68 GB for one 8k request
+    const m = computeMemory(input({ concurrentUsers: 2 }));
+    expect(m.kvCacheTotalGb).toBeCloseTo(2.68435456, 8);
+  });
+
+  it("avg context is capped at the context length", () => {
+    const m = computeMemory(input({ contextLength: 512, avgInputTokens: 512, avgOutputTokens: 256 }));
+    expect(m.kvCachePerSeqAvgGb).toBeCloseTo(m.kvCachePerRequestGb, 10);
   });
 });

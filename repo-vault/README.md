@@ -19,7 +19,7 @@ Project knowledge base (named `repo-vault` so it is not confused with HashiCorp 
 | [2026-04-22-prd-v0.4b-llm-settings-bom-override.md](./decisions/2026-04-22-prd-v0.4b-llm-settings-bom-override.md) | applied to PRD v0.4b | Multi-model LLM routing, server/BoM overrides |
 | [2026-11-13-proposal-simplify-and-ai-platform-stack.md](./decisions/2026-11-13-proposal-simplify-and-ai-platform-stack.md) | **accepted 2026-11-15** | Complexity review, owner decisions D1–D6, Pre-sales / Platform Engineering split, per-layer validation catalog, Stages 0–8 (inference → AI gateway; fine-tune/training deferred), integration with GuideLLM bench, lm-eval, AI-platform stack and Kong (D7–D10) |
 | [2026-11-15-prd-v0.6-platform-advisor.md](./decisions/2026-11-15-prd-v0.6-platform-advisor.md) | applied to PRD v0.6 (2026-11-16) | PRD v0.6 changes: two app phases, AI-platform taxonomy, validation catalog, integration graph, parsers, bench-LLM / lm-eval / Kong integration, KV fix, ReportModel, LLM default + override |
-| [2026-12-06-proposal-p14.6-kv-per-replica.md](./decisions/2026-12-06-proposal-p14.6-kv-per-replica.md) | **awaiting owner decision** | P14.6: KV per replica (batch cap 32), avg vs max context, concurrency floor on replicas; Llama-70B × 1,000 users 2,880 → 256 GPUs |
+| [2026-12-06-proposal-p14.6-kv-per-replica.md](./decisions/2026-12-06-proposal-p14.6-kv-per-replica.md) | **approved, applied 2026-12-12** | P14.6: KV per replica (batch cap 32), avg vs max context, concurrency floor on replicas; Llama-70B × 1,000 users 2,880 → 256 GPUs |
 
 The dated addenda are historical. Their content has already been merged into `explanation/PRD.md` (see PRD §14 Revision Log). Edit the PRD, not the addenda.
 
@@ -28,5 +28,6 @@ The dated addenda are historical. Their content has already been merged into `ex
 | File | Summary |
 |---|---|
 | [PRD.md](./explanation/PRD.md) | Product requirements: the source of truth (v0.6) |
+| [inference-serving-and-replicas.md](./explanation/inference-serving-and-replicas.md) | Sequences, batch cap and replicas; who creates replicas (vLLM vs Kubernetes / KServe / llm-d / Ray); what that means for the sizing tool |
 
 Related explanations outside `repo-vault/`: [`docs/sizing-math.md`](../docs/sizing-math.md), [`docs/adding-a-gpu.md`](../docs/adding-a-gpu.md), [`docs/adding-explain-content.md`](../docs/adding-explain-content.md), [`docs/llm-provider-guide.md`](../docs/llm-provider-guide.md).

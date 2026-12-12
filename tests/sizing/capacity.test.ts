@@ -1,6 +1,7 @@
 /**
  * P14.5 — capacity (replicas, GPUs, servers, power, capex). Ref: docs/sizing-math.md §6.
- * required tok/s = users × avg output / target E2E s; replicas = ceil(ceil(req / per-replica) × burst × pattern).
+ * required tok/s = users × avg output / target E2E s;
+ * replicas = ceil(max(ceil(req / per-replica), ceil(users / 32)) × burst × pattern)  (P14.6 concurrency floor).
  */
 
 import { describe, it, expect } from "vitest";
@@ -39,7 +40,27 @@ describe("computeCapacity", () => {
 
   it("always at least 1 replica, also with zero throughput", () => {
     expect(computeCapacity(input({ concurrentUsers: 1, peakBurstMultiplier: 1 }), sharding(1), opt(100000), NO_OVERHEAD).replicas).toBe(1);
-    expect(computeCapacity(input(), sharding(1), opt(0), NO_OVERHEAD).replicas).toBe(2); // base 1 × 1.5 → 2
+    // zero throughput → throughput base 1; concurrency floor ceil(50 / 32) = 2 → × 1.5 → 3
+    expect(computeCapacity(input(), sharding(1), opt(0), NO_OVERHEAD).replicas).toBe(3);
+  });
+
+  it("P14.6 concurrency floor: every user needs a batch slot", () => {
+    // 1,000 users × 256 / 10 s = 25,600 tok/s ÷ 860 = 30 by throughput; floor ceil(1000 / 32) = 32
+    const c = computeCapacity(
+      input({ concurrentUsers: 1000, targetEndToEndMs: 10000, peakBurstMultiplier: 2 }),
+      sharding(4), opt(860), NO_OVERHEAD
+    );
+    expect(c.replicas).toBe(64); // 32 × 2 burst
+    expect(c.totalGpus).toBe(256);
+  });
+
+  it("throughput wins over the floor when it needs more replicas", () => {
+    // 1,000 users: throughput base ceil(25,600 / 100) = 256 > floor 32
+    const c = computeCapacity(
+      input({ concurrentUsers: 1000, targetEndToEndMs: 10000, peakBurstMultiplier: 1 }),
+      sharding(4), opt(100), NO_OVERHEAD
+    );
+    expect(c.replicas).toBe(256);
   });
 
   it("uses the catalog server for GPUs per server, rack units and chassis price", () => {

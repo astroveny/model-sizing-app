@@ -60,17 +60,37 @@ For Llama 3.1 70B: `num_kv_heads = 8`, `head_dim = 128` → KV dimension is 1024
 
 **FP8 KV cache optimization:** with `fp8KvCache: true`, `bytes_per_param_kv = 1` instead of 2. Effectively doubles KV capacity.
 
+**Two contexts.** KV per sequence is computed at two lengths:
+
+```
+avg_context = min(avg_input_tokens + avg_output_tokens, context_length)   # used for sizing
+max_context = context_length                                              # single-request fit check only
+kv_per_seq(n) = kv_cache_per_token_bytes * n / 1e9
+```
+
+`avg_context` is a sequence at the end of its generation, the most KV it holds. Sizing every in-flight sequence at `max_context` assumes every user sends a maximum-length prompt at the same time, which over-sizes by `context_length / avg_context` (≈ 10× for an 8k window with 768-token requests).
+
 **Worked example:** Llama 3.1 70B with GQA, context 8192, FP16 KV:
 - `kv_per_token = 2 × 80 × (8 × 128) × 2 = 327,680 bytes ≈ 0.33 MB`
-- `kv_per_request at 8k ctx = 0.33 × 8192 / 1000 ≈ 2.7 GB`
+- `kv_per_seq at 8k ctx (max) = 0.33 × 8192 / 1000 ≈ 2.7 GB`
+- `kv_per_seq at 512 + 256 = 768 tokens (avg) ≈ 0.25 GB`
 
 ### 2.3 Total VRAM
 
+All of this is **per replica**: §5.5 picks TP/PP from `vram_total`, and §6.2 multiplies replicas on top.
+
 ```
-vram_kv_total = kv_cache_per_request_gb * max_concurrent_in_flight
-vram_overhead = 0.15 * (vram_model + vram_kv_total)
-vram_total    = vram_model + vram_kv_total + vram_overhead
+MAX_BATCH_PER_REPLICA = 32                                            # in-flight sequences one replica holds
+batch_per_replica = min(concurrent_users, MAX_BATCH_PER_REPLICA)
+vram_kv_replica   = max(batch_per_replica * kv_per_seq(avg_context),  # steady-state load
+                        kv_per_seq(max_context))                      # one max-length request must fit
+vram_overhead     = 0.15 * (vram_model + vram_kv_replica)
+vram_total        = vram_model + vram_kv_replica + vram_overhead
 ```
+
+**Why per replica:** each replica is its own copy of the model with its own KV cache, and the inference engine batches only the sequences routed to it. Users beyond one replica's batch are served by more replicas (§6.2), not by a bigger replica. Before P14.6 the engine put the KV of *all* concurrent users at max context into every replica, so KV was counted once per replica (Llama-70B × 1,000 users came out at 2,880 GPUs instead of 256; see §8).
+
+**Why 32:** it is the largest batch in `data/throughput.json`, so memory and decode (§4.4) use the same batch. Real engines hold more (vLLM's default `max_num_seqs` is 256), so 32 is cautious: fewer users per replica, more replicas. A per-project batch setting belongs with the inverse path (PRD v0.6 §7.8, `max_num_seqs`).
 
 The 15% overhead covers: activation memory during forward pass, CUDA context, framework overhead, fragmentation. PagedAttention reduces fragmentation waste significantly; without it, use 25%.
 
@@ -190,6 +210,8 @@ As batch grows, decode shifts from bandwidth-bound to compute-bound. Beyond some
 
 The engine uses a lookup table from `data/throughput.json` for realistic per-GPU per-model-size tokens/sec-per-request numbers at realistic batch sizes, rather than deriving this analytically for v1.
 
+The batch used for the lookup is the same `batch_per_replica` that §2.3 sizes KV for (rounded to the nearest table batch: 1, 8 or 32).
+
 ### 4.5 End-to-end latency
 
 ```
@@ -307,10 +329,14 @@ required_tokens_per_sec = concurrent_users * (avg_output_tokens / target_end_to_
 ### 6.2 Replicas
 
 ```
-replicas = ceil(required_tokens_per_sec /
-                (decode_throughput_per_replica * effective_batch_size))
-           * peak_burst_multiplier
+replicas_base = max(ceil(required_tokens_per_sec / decode_throughput_per_replica),  # throughput
+                    ceil(concurrent_users / batch_per_replica))                     # every user needs a slot
+replicas      = ceil(replicas_base * peak_burst_multiplier * pattern_multiplier)    # pattern: §7
 ```
+
+`decode_throughput_per_replica` already includes batching (the §4.4 lookup is at `batch_per_replica`), so it is not multiplied by a batch size again.
+
+**Concurrency floor:** KV is sized for `batch_per_replica` sequences (§2.3), so the replicas must hold every concurrent user. Without the floor, a throughput-light workload could put more users on a replica than its KV was sized for.
 
 **Burst multiplier:** clients don't sustain peak load 24/7 but they do have spikes. A 2× burst multiplier means we size for 2× sustained.
 
@@ -357,6 +383,18 @@ See **PRD §7.7** for a complete Llama 3.1 70B worked example walking through:
 - Optimization impact (FP8 KV + speculative decoding)
 - Replica count & total GPUs
 
+### 8.1 High concurrency (KV per replica)
+
+Llama 3.1 70B, FP16 weights and KV, H100 SXM 80 GB, context 8192, 512 input + 256 output tokens, 1,000 concurrent users, target end-to-end 10 s, burst 2×. (Fixture "Llama-70B High Concurrency" in `tests/fixtures/sample-projects.json`.)
+
+- **KV (§2.2–2.3):** 327,680 B/token × 768 tokens = 0.2517 GB/seq. Batch = min(1,000, 32) = 32 → 8.05 GB. One 8k request = 2.68 GB, smaller, so KV per replica = 8.05 GB.
+- **VRAM:** (140 + 8.05) × 1.15 = 170.3 GB → 3 × 80 GB → TP 4 within one node (§5.5).
+- **Throughput (§6.1):** 1,000 × 256 / 10 s = 25,600 tok/s ÷ 860 tok/s per replica (H100 / 70B / FP16 / batch 32) → 30 replicas.
+- **Concurrency floor (§6.2):** 1,000 / 32 → 32 replicas. Base = max(30, 32) = 32.
+- **Replicas:** 32 × 2 burst = 64 → **64 × 4 = 256 GPUs**, 32 servers.
+
+Before P14.6 the same project sized 2,684 GB of KV into every replica → TP 8 × PP 6 = 48 GPUs per replica × 60 replicas = **2,880 GPUs**.
+
 ---
 
 ## 9. Assumptions and conservative defaults
@@ -368,6 +406,7 @@ The engine uses these defaults and surfaces them as explicit assumptions in ever
 | MFU | 0.40 | 0.30–0.50 | Conservative for H100/H200; MI300X still improving |
 | MBU | 0.70 | 0.60–0.85 | Achievable with vLLM/TRT-LLM/TGI on modern GPUs |
 | VRAM overhead | 15% | 10–25% | With PagedAttention; higher without |
+| Batch per replica | 32 | 8–256 | Largest batch in `data/throughput.json`; vLLM default `max_num_seqs` is 256. Fixed in code for now (§2.3) |
 | TP overhead | 8%/doubling | 5–12% | Conservative; varies by interconnect |
 | PP overhead | 5%/stage | 3–10% | Assumes well-tuned microbatching |
 | FP8 MFU penalty | 0.9× | 0.85–0.95 | Less mature kernels |

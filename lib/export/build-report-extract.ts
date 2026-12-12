@@ -176,7 +176,7 @@ export function extractBuildReport(project: Project, catalog: CatalogSnapshot): 
       pipelineParallelism: sizing.sharding.pipelineParallelism,
       expertParallelism:   sizing.sharding.expertParallelism,
       kvCacheGb:           sizing.optimizations.adjustedKvCacheTotalGb,
-      maxBatchSize:        input.concurrentUsers,
+      maxBatchSize:        sizing.memory.batchPerReplica,
       ttftMs:              sizing.optimizations.adjustedTtftMs,
       itlMs:               sizing.optimizations.adjustedItlMs,
       endToEndMs,

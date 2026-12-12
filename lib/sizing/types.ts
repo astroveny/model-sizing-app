@@ -137,7 +137,13 @@ export type SizingInput = {
 
 export type MemoryResult = {
   vramModelGb: number;
+  /** KV for one sequence at max context (the single-request fit check). */
   kvCachePerRequestGb: number;
+  /** KV for one sequence at avg context (avg input + avg output tokens). */
+  kvCachePerSeqAvgGb: number;
+  /** In-flight sequences one replica holds: min(concurrent users, 32). */
+  batchPerReplica: number;
+  /** KV per replica: max(batch × avg-context KV, one max-context sequence). */
   kvCacheTotalGb: number;
   vramOverheadGb: number;
   vramTotalGb: number;

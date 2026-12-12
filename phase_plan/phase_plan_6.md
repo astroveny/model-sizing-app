@@ -66,7 +66,7 @@
 - **Refs:** open-items A5
 - **Result (2026-12-06):** done. Unit tests: `memory`, `prefill`, `decode`, `capacity` (hand-calculated values) and `tests/llm/provider.test.ts` (factory, OpenAI-compatible error mapping, retry; no network); 5 `.TODO` files deleted. Snapshot test `tests/sizing/snapshot.test.ts` runs every fixture through the Build page's mapper and a seed-built catalog (`tests/helpers/seed-catalog.ts`). To share that mapper, `toSizingInput` moved unchanged from `useBuildDerived.ts` to `lib/sizing/input.ts`. Fixtures added: Llama-70B FP16 × 1,000 users (H100), DeepSeek-V3 671B FP8 MoE (H200), 1.2T MoE FP8 (B200). Baseline: 70B × 50 users → 16 GPUs; 70B × 1,000 users → **2,880 GPUs** (TP 8 × PP 6 = 48 per replica, 2.68 TB KV each, 60 replicas; open-items A1); DeepSeek-V3 → 512; 1.2T → 288. 184/184 tests pass; typecheck and lint clean. Found: two more copies of the mapper in the exporters behave differently (open-items A7 → P14.8).
 
-### ☐ P14.6 — KV per replica + avg-context capacity
+### ☑ P14.6 — KV per replica + avg-context capacity
 - **Action:**
   - Propose the `docs/sizing-math.md` §2/§6 change in chat first.
   - `memory.ts`: KV total per replica = KV per sequence × in-flight sequences per replica; capacity uses avg prompt + output tokens; the single-request fit check uses max context.
@@ -74,6 +74,7 @@
 - **Verify:** regression test: raising `concurrentUsers` 10 → 1,000 grows replicas, not TP/PP per replica beyond what one replica's batch needs
 - **Refs:** v0.6 A.7 §7.1; open-items A1, A2
 - **Status (2026-12-06):** proposal written — [`repo-vault/decisions/2026-12-06-proposal-p14.6-kv-per-replica.md`](../repo-vault/decisions/2026-12-06-proposal-p14.6-kv-per-replica.md). Waiting for owner decision on batch cap (32 constant) and concurrency floor; then apply the `docs/sizing-math.md` change and implement.
+- **Result (2026-12-12):** done. Owner approved the batch cap of 32 (constant `MAX_BATCH_PER_REPLICA` in `lib/sizing/memory.ts`, shared with decode) and the concurrency floor (`capacity.ts`). `docs/sizing-math.md` §2.2, §2.3, §4.4, §6.2, §8.1 (new high-concurrency example), §9 updated. `MemoryResult` gains `kvCachePerSeqAvgGb` and `batchPerReplica`; `kvCachePerRequestGb` is now the max-context fit check. Snapshot diff reviewed: Llama-70B × 50 users 16 → 16 GPUs; × 1,000 users **2,880 → 256**; DeepSeek-V3 512 → 256; 1.2T MoE 288 → 144 (PP 2 → 1 for both MoE). New tests: `batchPerReplica`, avg/max context, concurrency floor, regression `tests/sizing/kv-per-replica.test.ts`. Build report `maxBatchSize` now shows the batch per replica (was concurrent users). Side effect: fewer GPUs per replica means higher TTFT on the 1,000-user fixture (20 → 40 ms; TP 8 → 4), still far within target. Beyond the proposal text, `docs/sizing-math.md` also got the "Why per replica / Why 32" paragraphs and a §9 assumptions row. PRD §7.1 already carries the v0.6 correction; the §7.7 worked example (50 users, approximate KV) is not changed. 191/191 tests pass; typecheck and lint clean.
 
 ### ☐ P14.6b — Attention-aware KV cache (MLA, sliding window, hybrid)
 - **Action:**

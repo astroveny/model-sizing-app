@@ -1,13 +1,13 @@
 # Open Items
 
-Last reviewed: 2026-12-06. Each item has a suggested action. Items marked **(decide)** need an owner decision first.
+Last reviewed: 2026-12-12. Each item has a suggested action. Items marked **(decide)** need an owner decision first.
 
 ## A. Correctness: sizing engine
 
 | # | Item | Evidence | Suggested action |
 |---|---|---|---|
-| A1 | **KV cache is double-counted when replicas > 1 (confirmed 2026-11-15).** Probe on the end-to-end fixture (Llama-70B FP16, H100, 8k context): 10 users → 12 GPUs; 100 → 48; **1,000 → 2,736 GPUs** (48 GPUs/replica holding 2.7 TB KV for all users × 57 replicas, i.e. ~18 users per replica actually served). `computeMemory` sizes the KV for *all* `concurrentUsers` into one replica. Sharding then picks TP from that total (`minGpus = ceil(vramTotalGb / gpuVram)`). `computeCapacity` then multiplies replicas on top of it. Large-concurrency projects are likely oversized. This also contradicts `docs/sizing-math.md:70`, which uses `max_concurrent_in_flight`, not total users.  | `lib/sizing/memory.ts` (`kvTotal = kvPerRequest * concurrentUsers`), `lib/sizing/sharding.ts:47`, `lib/sizing/capacity.ts` | Size KV per replica from in-flight sequences per replica (max batch), not total users. Add a regression test with a high-concurrency fixture. Propose the matching change to `docs/sizing-math.md` §2/§6 first. |
-| A2 | The KV per request uses the full `contextLength` (max), not the average prompt + output tokens. | `lib/sizing/memory.ts` | Use avg in + out for capacity and max for the single-request fit check. |
+| A1 | ~~KV cache is double-counted when replicas > 1: `computeMemory` sized KV for all concurrent users at max context into every replica.~~ | `lib/sizing/memory.ts`, `lib/sizing/capacity.ts` | **Closed 2026-12-12 (P14.6):** KV per replica = max(min(users, 32) × KV at avg context, one max-context sequence); replicas get a concurrency floor ceil(users / 32). Llama-70B × 1,000 users: 2,880 → 256 GPUs. Regression test `tests/sizing/kv-per-replica.test.ts`. |
+| A2 | ~~The KV per request uses the full `contextLength` (max), not the average prompt + output tokens.~~ | `lib/sizing/memory.ts` | **Closed 2026-12-12 (P14.6):** sizing uses avg input + output tokens; max context is kept for the single-request fit check. |
 | A3 | A single global efficiency constant (`DEFAULT_MBU = 0.70`), with no per-engine, per-GPU, or per-precision factors. | `lib/sizing/decode.ts:9` | Needed before "validate my deployment" can be trusted. See proposal Stage 2. |
 | A4 | GPU count is only ever an *output*. There is no path to "given N GPUs, what fits / what concurrency?" | `lib/sizing/capacity.ts` | Inverse path. See proposal Stage 1. |
 | A5 | ~~5 sizing test files are still `.TODO` (memory, prefill, decode, capacity, llm provider).~~ | | **Closed 2026-12-06 (P14.5):** tests written; snapshot baseline over 4 fixtures in `tests/sizing/__snapshots__/`. |

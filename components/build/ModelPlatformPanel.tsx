@@ -57,7 +57,9 @@ export function ModelPlatformPanel({ result }: Props) {
           sub={`${sharding.gpusPerReplica} GPU/replica → ${capacity.totalGpus} GPU total`} />
         <Row label="Sharding"          value={`TP=${sharding.tensorParallelism} · PP=${sharding.pipelineParallelism} · EP=${sharding.expertParallelism}`} />
         <Row label="KV cache / replica" value={`${result.memory.kvCacheTotalGb.toFixed(1)} GB`}
-          sub={`${result.memory.kvCachePerRequestGb.toFixed(2)} GB/request × ${input.concurrentUsers} users`} />
+          sub={result.memory.batchPerReplica * result.memory.kvCachePerSeqAvgGb >= result.memory.kvCachePerRequestGb
+            ? `${result.memory.batchPerReplica} seqs × ${result.memory.kvCachePerSeqAvgGb.toFixed(2)} GB (avg context)`
+            : `1 max-context request (${result.memory.kvCachePerRequestGb.toFixed(2)} GB) > ${result.memory.batchPerReplica} seqs × ${result.memory.kvCachePerSeqAvgGb.toFixed(2)} GB avg`} />
 
         <div className="py-2 border-b">
           <div className="flex items-start justify-between gap-4">
