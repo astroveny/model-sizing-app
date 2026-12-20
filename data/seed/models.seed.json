@@ -138,6 +138,9 @@
       "hidden_size": 3584,
       "num_kv_heads": 8,
       "head_dim": 256,
+      "attention_type": "gqa",
+      "full_attention_layers": 21,
+      "sliding_window": 4096,
       "context_length_max": 8192,
       "huggingface_id": "google/gemma-2-9b",
       "notes": "Alternating local/global attention layers. head_dim=256 gives larger KV cache per head than comparable models."
@@ -152,6 +155,9 @@
       "hidden_size": 4608,
       "num_kv_heads": 16,
       "head_dim": 128,
+      "attention_type": "gqa",
+      "full_attention_layers": 23,
+      "sliding_window": 4096,
       "context_length_max": 8192,
       "huggingface_id": "google/gemma-2-27b",
       "notes": "Google's strongest open 27B model. Fits on 1x A100-80GB at FP8."
@@ -167,9 +173,12 @@
       "hidden_size": 7168,
       "num_kv_heads": 1,
       "head_dim": 512,
+      "attention_type": "mla",
+      "kv_lora_rank": 512,
+      "qk_rope_head_dim": 64,
       "context_length_max": 131072,
       "huggingface_id": "deepseek-ai/DeepSeek-V3",
-      "notes": "MLA (Multi-Head Latent Attention) — KV head values here approximate the compressed latent dimension. Active params ~37B from 256 experts with top-8 routing. Very efficient for its capability level."
+      "notes": "MLA (Multi-Head Latent Attention): caches a 512-value latent + 64-value RoPE key per layer per token. KV heads / head dim are not used for MLA. Active params ~37B from 256 experts with top-8 routing."
     }
   ]
 }

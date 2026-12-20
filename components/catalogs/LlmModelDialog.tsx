@@ -24,10 +24,12 @@ interface LlmModelDialogProps {
 }
 
 const ARCHITECTURES = ["dense", "moe"] as const;
+const ATTENTION_TYPES = ["gqa", "mla"] as const;
 
 const EMPTY_FORM = {
   family: "", name: "", paramsB: "", architecture: "dense", activeParamsB: "",
   layers: "", hiddenSize: "", numKvHeads: "", headDim: "", contextLengthMax: "",
+  attentionType: "gqa", kvLoraRank: "", qkRopeHeadDim: "", fullAttentionLayers: "", slidingWindow: "",
   quantizationsSupported: "", releaseDate: "", huggingfaceId: "", notes: "",
 };
 
@@ -43,6 +45,11 @@ function modelToForm(m: LlmModelRow) {
     numKvHeads: m.numKvHeads != null ? String(m.numKvHeads) : "",
     headDim: m.headDim != null ? String(m.headDim) : "",
     contextLengthMax: m.contextLengthMax != null ? String(m.contextLengthMax) : "",
+    attentionType: m.attentionType ?? "gqa",
+    kvLoraRank: m.kvLoraRank != null ? String(m.kvLoraRank) : "",
+    qkRopeHeadDim: m.qkRopeHeadDim != null ? String(m.qkRopeHeadDim) : "",
+    fullAttentionLayers: m.fullAttentionLayers != null ? String(m.fullAttentionLayers) : "",
+    slidingWindow: m.slidingWindow != null ? String(m.slidingWindow) : "",
     quantizationsSupported: (m.quantizationsSupported ?? []).join(", "),
     releaseDate: m.releaseDate ?? "",
     huggingfaceId: m.huggingfaceId ?? "",
@@ -103,6 +110,11 @@ export function LlmModelDialog({ open, model, catalogExtractAssigned, onClose, o
         numKvHeads: ex.num_kv_heads != null ? String(ex.num_kv_heads) : f.numKvHeads,
         headDim: ex.head_dim != null ? String(ex.head_dim) : f.headDim,
         contextLengthMax: ex.context_length_max != null ? String(ex.context_length_max) : f.contextLengthMax,
+        attentionType: ex.attention_type === "mla" || ex.attention_type === "gqa" ? ex.attention_type : f.attentionType,
+        kvLoraRank: ex.kv_lora_rank != null ? String(ex.kv_lora_rank) : f.kvLoraRank,
+        qkRopeHeadDim: ex.qk_rope_head_dim != null ? String(ex.qk_rope_head_dim) : f.qkRopeHeadDim,
+        fullAttentionLayers: ex.full_attention_layers != null ? String(ex.full_attention_layers) : f.fullAttentionLayers,
+        slidingWindow: ex.sliding_window != null ? String(ex.sliding_window) : f.slidingWindow,
         quantizationsSupported: Array.isArray(ex.quantizations_supported) ? (ex.quantizations_supported as string[]).join(", ") : f.quantizationsSupported,
         releaseDate: String(ex.release_date ?? f.releaseDate),
         huggingfaceId: String(ex.huggingface_id ?? f.huggingfaceId),
@@ -133,6 +145,11 @@ export function LlmModelDialog({ open, model, catalogExtractAssigned, onClose, o
         numKvHeads: form.numKvHeads ? Number(form.numKvHeads) : null,
         headDim: form.headDim ? Number(form.headDim) : null,
         contextLengthMax: form.contextLengthMax ? Number(form.contextLengthMax) : null,
+        attentionType: form.attentionType || null,
+        kvLoraRank: form.attentionType === "mla" && form.kvLoraRank ? Number(form.kvLoraRank) : null,
+        qkRopeHeadDim: form.attentionType === "mla" && form.qkRopeHeadDim ? Number(form.qkRopeHeadDim) : null,
+        fullAttentionLayers: form.fullAttentionLayers ? Number(form.fullAttentionLayers) : null,
+        slidingWindow: form.slidingWindow ? Number(form.slidingWindow) : null,
         quantizationsSupported: form.quantizationsSupported ? form.quantizationsSupported.split(",").map((s) => s.trim()).filter(Boolean) : [],
         releaseDate: form.releaseDate.trim() || null,
         huggingfaceId: form.huggingfaceId.trim() || null,
@@ -241,6 +258,46 @@ export function LlmModelDialog({ open, model, catalogExtractAssigned, onClose, o
               <Input value={form.huggingfaceId} onChange={field("huggingfaceId")} placeholder="meta-llama/Llama-3-70B" />
             </div>
           </div>
+          <fieldset className="space-y-3 rounded-md border border-[var(--border-default)] p-3">
+            <legend className="px-1 text-sm font-medium">Attention (KV cache)</legend>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Leave empty for standard attention on every layer. See docs/sizing-math.md §2.2.
+            </p>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label>Attention Type</Label>
+                <Select value={form.attentionType} onValueChange={(v) => setForm((f) => ({ ...f, attentionType: v ?? f.attentionType }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {ATTENTION_TYPES.map((a) => (
+                      <SelectItem key={a} value={a}>{a === "gqa" ? "gqa (K and V per KV head)" : "mla (compressed latent)"}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div />
+              {form.attentionType === "mla" && (
+                <>
+                  <div className="space-y-1.5">
+                    <Label>KV LoRA Rank <span className="text-[var(--text-secondary)] text-xs">MLA latent</span></Label>
+                    <Input type="number" value={form.kvLoraRank} onChange={field("kvLoraRank")} placeholder="e.g. 512" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>QK RoPE Head Dim <span className="text-[var(--text-secondary)] text-xs">MLA</span></Label>
+                    <Input type="number" value={form.qkRopeHeadDim} onChange={field("qkRopeHeadDim")} placeholder="e.g. 64" />
+                  </div>
+                </>
+              )}
+              <div className="space-y-1.5">
+                <Label>Full-Attention Layers <span className="text-[var(--text-secondary)] text-xs">empty = all</span></Label>
+                <Input type="number" value={form.fullAttentionLayers} onChange={field("fullAttentionLayers")} placeholder="e.g. 21 of 42" />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Sliding Window <span className="text-[var(--text-secondary)] text-xs">tokens; other layers</span></Label>
+                <Input type="number" value={form.slidingWindow} onChange={field("slidingWindow")} placeholder="e.g. 4096; empty = no KV" />
+              </div>
+            </div>
+          </fieldset>
           <div className="space-y-1.5">
             <Label>Quantizations Supported <span className="text-[var(--text-secondary)] text-xs">(comma-separated)</span></Label>
             <Input value={form.quantizationsSupported} onChange={field("quantizationsSupported")} placeholder="fp16, bf16, fp8, int8, int4" />

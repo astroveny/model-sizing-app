@@ -3,6 +3,7 @@ import type { BomExport } from "./bom-schema";
 import { BOM_SCHEMA_VERSION } from "./bom-schema";
 import { buildBom } from "@/lib/sizing/bom";
 import { computeSizing } from "@/lib/sizing/index";
+import { attentionLayout } from "@/lib/sizing/input";
 import type { CatalogSnapshot } from "@/lib/sizing/catalog";
 import type { SizingInput } from "@/lib/sizing/types";
 
@@ -26,6 +27,7 @@ function toSizingInput(project: Project, catalog: CatalogSnapshot): SizingInput 
     paramsB: model.params,
     activeParamsB: model.architecture === "moe" && model.moeActiveParams ? model.moeActiveParams : model.params,
     numLayers, numKvHeads, headDim,
+    ...attentionLayout(catalogMatch),
     architecture: model.architecture,
     quantization: model.quantization.toLowerCase(),
     contextLength: model.contextLength,

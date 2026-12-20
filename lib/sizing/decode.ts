@@ -4,7 +4,7 @@
 
 import type { SizingInput, DecodeResult, ShardingResult } from "./types";
 import { lookupThroughput, paramsToSizeBucket } from "./catalog";
-import { batchPerReplica } from "./memory";
+import { batchPerReplica, isMla, kvPerSeqGb } from "./memory";
 
 /** Memory Bandwidth Utilization — achievable with vLLM/TRT-LLM on modern GPUs */
 const DEFAULT_MBU = 0.70;
@@ -20,16 +20,16 @@ function analyticalItlMs(input: SizingInput, sharding: ShardingResult): number {
     fp32: 4, fp16: 2, bf16: 2, fp8: 1, int8: 1, int4: 0.5,
   };
   const bpp = bytesPerParam[input.quantization.toLowerCase()] ?? 2;
-  const bytesKv = input.fp8KvCache ? 1 : 2;
 
   // Weight bytes for this GPU's fraction (TP splits weights)
   const modelBytesPerGpu = (input.paramsB * 1e9 * bpp) / sharding.tensorParallelism;
 
   // KV bytes for avg context (half of max context as proxy for mid-decode)
   const avgContext = Math.min(input.avgInputTokens + input.avgOutputTokens / 2, input.contextLength);
-  const kvBytesPerGpu =
-    (2 * input.numLayers * input.numKvHeads * input.headDim * bytesKv * avgContext) /
-    sharding.tensorParallelism;
+  // Attention-aware KV (§2.2). GQA heads split across TP; an MLA latent cannot be split, so
+  // every TP GPU reads the whole latent (§5.5).
+  const kvBytes = kvPerSeqGb(input, avgContext, input.fp8KvCache) * 1e9;
+  const kvBytesPerGpu = isMla(input) ? kvBytes : kvBytes / sharding.tensorParallelism;
 
   const totalBytesPerToken = modelBytesPerGpu + kvBytesPerGpu;
 

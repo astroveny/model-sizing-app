@@ -66,6 +66,12 @@ export type ModelCatalogEntry = {
   hidden_size: number;
   num_kv_heads: number;
   head_dim: number;
+  /** P14.6b — attention-aware KV (docs/sizing-math.md §2.2). Optional; empty = GQA, all layers full. */
+  attention_type?: "gqa" | "mla";
+  kv_lora_rank?: number;
+  qk_rope_head_dim?: number;
+  full_attention_layers?: number;
+  sliding_window?: number;
   architecture: "dense" | "moe";
   context_length_max: number;
   notes?: string;
@@ -94,7 +100,14 @@ export type SizingInput = {
   numKvHeads: number;
   headDim: number;
   architecture: "dense" | "moe";
-  quantization: string;         // FP16 | FP8 | INT8 | INT4 | BF16 | FP32
+  quantization: string;
+
+  // Attention layout (P14.6b; docs/sizing-math.md §2.2). Optional; empty = GQA on every layer.
+  attentionType?: "gqa" | "mla";
+  kvLoraRank?: number;          // MLA latent size (DeepSeek-V3: 512)
+  qkRopeHeadDim?: number;       // MLA decoupled RoPE key size (DeepSeek-V3: 64)
+  fullAttentionLayers?: number; // layers with full-context attention; default = numLayers
+  slidingWindow?: number;       // tokens the other layers hold; empty = they hold no KV         // FP16 | FP8 | INT8 | INT4 | BF16 | FP32
 
   // Context & load
   contextLength: number;

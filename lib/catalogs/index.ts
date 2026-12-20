@@ -75,6 +75,11 @@ export interface LlmModelRow {
   hiddenSize: number | null;
   numKvHeads: number | null;
   headDim: number | null;
+  attentionType: string | null;
+  kvLoraRank: number | null;
+  qkRopeHeadDim: number | null;
+  fullAttentionLayers: number | null;
+  slidingWindow: number | null;
   contextLengthMax: number | null;
   quantizationsSupported: string[] | null;
   releaseDate: string | null;
@@ -196,6 +201,11 @@ function getCache(): CatalogCache {
       hiddenSize: m.hiddenSize,
       numKvHeads: m.numKvHeads,
       headDim: m.headDim,
+      attentionType: m.attentionType,
+      kvLoraRank: m.kvLoraRank,
+      qkRopeHeadDim: m.qkRopeHeadDim,
+      fullAttentionLayers: m.fullAttentionLayers,
+      slidingWindow: m.slidingWindow,
       contextLengthMax: m.contextLengthMax,
       quantizationsSupported: m.quantizationsSupportedJson
         ? (JSON.parse(m.quantizationsSupportedJson) as string[])

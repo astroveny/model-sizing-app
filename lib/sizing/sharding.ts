@@ -3,8 +3,20 @@
 // Ref: [5] NVIDIA Blog — inference optimisation
 
 import type { SizingInput, ShardingResult, MemoryResult } from "./types";
+import { isMla } from "./memory";
 
 const GPUS_PER_NODE = 8; // standard server node size
+const VRAM_OVERHEAD = 1.15; // same 15% as memory.ts (docs/sizing-math.md §2.3)
+const MAX_PP = 64;
+
+/**
+ * Per-GPU VRAM for an MLA model (Ref: docs/sizing-math.md §5.5).
+ * Weights split over TP × PP; the MLA latent cache splits over PP stages (layers) but not
+ * over TP (one latent per layer, no heads to split), so every TP GPU holds its stage's full latent.
+ */
+export function mlaVramPerGpuGb(memory: MemoryResult, tp: number, pp: number): number {
+  return (memory.vramModelGb / (tp * pp) + memory.kvCacheTotalGb / pp) * VRAM_OVERHEAD;
+}
 
 function nextPowerOf2(n: number): number {
   if (n <= 1) return 1;
@@ -68,6 +80,22 @@ export function computeSharding(
     notes.push(
       `Model requires ${minGpus} GPUs across ${pp} nodes. TP=${tp} intra-node, PP=${pp} inter-node. Requires high-bandwidth inter-node fabric.`
     );
+  }
+
+  // MLA under TP: the latent cache is replicated on every TP GPU, so check per GPU and add
+  // pipeline stages until it fits (owner decision 4a, 2026-12-15).
+  if (isMla(input) && tp > 1) {
+    const ppBefore = pp;
+    while (pp < MAX_PP && mlaVramPerGpuGb(memory, tp, pp) > gpuVram) pp++;
+    if (pp > ppBefore) {
+      notes.push(
+        `[WARNING] MLA KV cache is replicated on each of the ${tp} TP GPUs (${(memory.kvCacheTotalGb / ppBefore).toFixed(1)} GB per GPU), so PP was raised from ${ppBefore} to ${pp} to fit ${gpuVram} GB per GPU. Data-parallel attention (SGLang, recent vLLM) partitions the cache instead and would avoid this.`
+      );
+    } else {
+      notes.push(
+        `MLA KV cache is replicated on each of the ${tp} TP GPUs (${(memory.kvCacheTotalGb / pp).toFixed(1)} GB per GPU); it still fits. Data-parallel attention (SGLang, recent vLLM) would partition it.`
+      );
+    }
   }
 
   if (input.architecture === "moe") {

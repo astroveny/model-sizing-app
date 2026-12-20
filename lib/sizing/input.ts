@@ -1,7 +1,7 @@
 // Ref: PRD §7.1 — maps a project's Discovery state to the sizing engine input.
 // Pure: no I/O. Used by the Build page (useBuildDerived) and the engine snapshot tests.
 
-import type { SizingInput } from "./types";
+import type { SizingInput, ModelCatalogEntry } from "./types";
 import type { CatalogSnapshot } from "./catalog";
 import type { DiscoveryState, DeploymentPattern } from "@/lib/store";
 
@@ -12,6 +12,26 @@ function inferArchParams(paramsB: number): { numLayers: number; numKvHeads: numb
   if (paramsB <= 80)  return { numLayers: 80, numKvHeads: 8, headDim: 128 };
   if (paramsB <= 150) return { numLayers: 56, numKvHeads: 8, headDim: 128 };
   return { numLayers: 126, numKvHeads: 8, headDim: 128 };
+}
+
+/**
+ * Attention layout fields from a catalog entry (P14.6b; docs/sizing-math.md §2.2).
+ * Shared by every Discovery → SizingInput mapper (Build page and the exporters) so they agree.
+ * Empty when there is no catalog match: the engine then uses GQA on every layer.
+ */
+export function attentionLayout(
+  entry: ModelCatalogEntry | null | undefined
+): Pick<SizingInput, "attentionType" | "kvLoraRank" | "qkRopeHeadDim" | "fullAttentionLayers" | "slidingWindow"> {
+  if (!entry) return {};
+  const layout = {
+    attentionType: entry.attention_type,
+    kvLoraRank: entry.kv_lora_rank,
+    qkRopeHeadDim: entry.qk_rope_head_dim,
+    fullAttentionLayers: entry.full_attention_layers,
+    slidingWindow: entry.sliding_window,
+  };
+  // Drop empty fields so GQA models map to exactly the same input as before P14.6b.
+  return Object.fromEntries(Object.entries(layout).filter(([, v]) => v != null)) as typeof layout;
 }
 
 function lookupModelParams(paramsB: number, architecture: "dense" | "moe", catalog: CatalogSnapshot) {
@@ -62,6 +82,7 @@ export function toSizingInput(
     numLayers:  "layers"      in arch ? arch.layers      : (arch as ReturnType<typeof inferArchParams>).numLayers,
     numKvHeads: "num_kv_heads" in arch ? arch.num_kv_heads : (arch as ReturnType<typeof inferArchParams>).numKvHeads,
     headDim:    "head_dim"    in arch ? arch.head_dim    : (arch as ReturnType<typeof inferArchParams>).headDim,
+    ...attentionLayout(catalogMatch),
     architecture: model.architecture,
     quantization: model.quantization.toLowerCase(),
     contextLength: model.contextLength,

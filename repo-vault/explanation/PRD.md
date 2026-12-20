@@ -518,6 +518,9 @@ llm_models
   (id TEXT PRIMARY KEY, family TEXT, name TEXT,
    params_b REAL, architecture TEXT, active_params_b REAL,
    layers INTEGER, hidden_size INTEGER, num_kv_heads INTEGER, head_dim INTEGER,
+   attention_type TEXT,            -- v0.6.1 (P14.6b): 'gqa' (default) | 'mla'
+   kv_lora_rank INTEGER, qk_rope_head_dim INTEGER,          -- MLA latent + RoPE key sizes
+   full_attention_layers INTEGER, sliding_window INTEGER,   -- layer mix; empty = all layers full
    context_length_max INTEGER, quantizations_supported_json TEXT,
    release_date TEXT, huggingface_id TEXT, notes TEXT,
    is_deprecated INTEGER DEFAULT 0,
@@ -1449,6 +1452,7 @@ data/seed/models.seed.json    →  llm_models                      →  Settings
 - For each entry in a seed file, if no row with that `id` exists in the corresponding table → **insert it** with `origin = 'seed'`
 - If a row with that `id` already exists → **leave it untouched** (user edits always win)
 - To fix a seed entry a user may have edited: ship a new entry with a new id and deprecate the old one
+- Exception (v0.6.1, P14.6b): when new columns are added, a migration may fill them on rows still at `origin = 'seed'` (never on `seed-edited` or `user` rows), so existing installs get corrected seed data without touching user edits
 
 **Origin tracking:** every catalog row has an `origin` column:
 - `seed` — came from seed file, unmodified
@@ -1991,6 +1995,7 @@ Minimum pairings:
 | v0.4b | 2026-04-22 | Claude + owner | **§8.5 multi-model LLM routing** with per-feature exclusive assignment, encrypted credential storage, `/settings` page replacing v0.4a stub. **§5.1 adds** `hardware.preferredServer`, `build.bomOverrides`, `LlmFeatureId`, `ConfiguredModel`, `settings` store slice. **§5.2 adds** `configured_models`, `settings_kv` tables. **§6.4 adds** BoM override UI (§6.4.x) and export behavior (§6.4.y). **§6.6.3 updated** Quick Sizing step 2 for LLM-assist; **§6.6.5** LLM-assist recommender spec (activates v0.4a stub). **§6.2.y** routes RFI extraction through assigned model. |
 | v0.5 | 2026-04-26 | Claude + owner | **§8.6 Dynamic Catalogs:** hybrid seed + DB storage for servers, GPUs, LLM models; append-only seed merge on boot; admin UI at `/settings/catalogs/*`; manual + URL-assisted entry with `catalog-extract` LLM feature; origin tracking (`seed` / `seed-edited` / `user`). **§5.2** adds 5 new tables (servers, server_gpu_configs, gpus, llm_models, workload_references). **§5.1 `LlmFeatureId`** adds `catalog-extract`. **§8.5.x** disabled-state + dynamic button labels (fixes "Ask Claude" routing regression). **§6.0.z** sidebar version display (build SHA + date from build-time env vars). **§6.1.z** Workload tab reference URLs block. **§6.5.x** ExplainBox maximize / modal view. |
 | v0.6 | 2026-11-16 | Claude + owner | Two app phases (Pre-sales / Platform Engineering, §1.1, §2.1, §3.1, §6.0.1, §6.7); AI-platform T0–T7 taxonomy imported as catalog (§6.8); per-tier validation catalog (§6.9, §7.10), integration graph (§6.10, §7.11), config parsers; bench-LLM and lm-eval file integration (§6.11); performance profiles: reference / predicted / measured (§7.9); inverse path (§7.8); workload presets (§7.12); Kong-first gateway; KV-per-replica and avg-context corrections (§7.1.1, §7.1.5); unified ReportModel + unused export routes removed (§6.4.z); LLM routing default + override (§8.5.3, §8.5.7); §5.1.x / §5.2 data model additions; §9 points to Phases 14–22; §10 tree updated for `repo-vault/` and v0.6 modules; §12.1 Q3 and Q5 closed. Source: `repo-vault/decisions/2026-11-15-prd-v0.6-platform-advisor.md`. |
+| v0.6.1 | 2026-12-15 | Claude + owner | **§5.2 `llm_models`** adds attention-layout columns `attention_type`, `kv_lora_rank`, `qk_rope_head_dim`, `full_attention_layers`, `sliding_window` (MLA, sliding-window and hybrid KV; `docs/sizing-math.md` §2.2, §5.5). **§8.6 seed loading:** a migration may fill new columns on unedited `seed` rows. Source: `repo-vault/decisions/2026-12-12-proposal-p14.6b-attention-aware-kv.md` (P14.6b). |
 
 ---
 

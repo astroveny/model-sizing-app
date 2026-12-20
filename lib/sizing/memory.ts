@@ -25,8 +25,45 @@ export function vramModelGb(paramsB: number, quantization: string): number {
   return (paramsB * 1e9 * bytesPerParam(quantization)) / 1e9;
 }
 
+/** The model fields the KV formula reads (a subset of SizingInput). */
+export type KvLayout = Pick<
+  SizingInput,
+  "numLayers" | "numKvHeads" | "headDim" | "attentionType" | "kvLoraRank" | "qkRopeHeadDim" | "fullAttentionLayers" | "slidingWindow"
+>;
+
+/** True when the layout is MLA with `kvLoraRank` set; otherwise the GQA formula applies. */
+export function isMla(layout: KvLayout): boolean {
+  return layout.attentionType === "mla" && (layout.kvLoraRank ?? 0) > 0;
+}
+
 /**
- * KV cache VRAM for one sequence of `contextLength` tokens, in GB.
+ * KV bytes one attention layer stores per token (Ref: docs/sizing-math.md §2.2):
+ *   gqa: 2 × kv_heads × head_dim × bytes_kv          (K and V per KV head)
+ *   mla: (kv_lora_rank + qk_rope_head_dim) × bytes_kv (one compressed latent + RoPE key)
+ */
+export function kvBytesPerLayerToken(layout: KvLayout, fp8KvCache: boolean): number {
+  const bytesKv = fp8KvCache ? 1 : 2;
+  if (isMla(layout)) return ((layout.kvLoraRank ?? 0) + (layout.qkRopeHeadDim ?? 0)) * bytesKv;
+  return 2 * layout.numKvHeads * layout.headDim * bytesKv;
+}
+
+/**
+ * KV cache for one sequence of `tokens` tokens, in GB (Ref: docs/sizing-math.md §2.2):
+ *   full layers hold every token; the other layers hold min(tokens, sliding_window),
+ *   or nothing when there is no window (SSM / linear-attention layers).
+ */
+export function kvPerSeqGb(layout: KvLayout, tokens: number, fp8KvCache: boolean): number {
+  const full = Math.min(layout.numLayers, Math.max(0, layout.fullAttentionLayers ?? layout.numLayers));
+  const other = layout.numLayers - full;
+  const windowTokens = layout.slidingWindow != null && layout.slidingWindow > 0
+    ? Math.min(tokens, layout.slidingWindow)
+    : 0;
+  const tokenLayers = full * tokens + other * windowTokens;
+  return (kvBytesPerLayerToken(layout, fp8KvCache) * tokenLayers) / 1e9;
+}
+
+/**
+ * GQA KV cache for one sequence of `contextLength` tokens on every layer, in GB.
  * Uses GQA-aware formula: 2 × layers × (kv_heads × head_dim) × bytes × context_length.
  * Ref: [4] §2.2; [7]
  */
@@ -55,7 +92,7 @@ export function batchPerReplica(concurrentUsers: number): number {
 }
 
 /**
- * VRAM needed for one replica (Ref: docs/sizing-math.md §2.3):
+ * VRAM needed for one replica (Ref: docs/sizing-math.md §2.2, §2.3):
  *   kv_replica = max(batch_per_replica × kv_per_seq(avg_context), kv_per_seq(max_context))
  *   vram_total = vram_model + kv_replica + 15% overhead (PagedAttention; Ref: [4])
  * avg_context = avg input + avg output tokens (a sequence at the end of generation),
@@ -64,8 +101,7 @@ export function batchPerReplica(concurrentUsers: number): number {
 export function computeMemory(input: SizingInput): MemoryResult {
   const vramModel = vramModelGb(input.paramsB, input.quantization);
 
-  const kvPerSeq = (tokens: number) =>
-    kvCachePerRequestGb(input.numLayers, input.numKvHeads, input.headDim, tokens, input.fp8KvCache);
+  const kvPerSeq = (tokens: number) => kvPerSeqGb(input, tokens, input.fp8KvCache);
 
   const avgContext = Math.min(input.avgInputTokens + input.avgOutputTokens, input.contextLength);
   const kvPerSeqMax = kvPerSeq(input.contextLength);

@@ -3,6 +3,7 @@
 import type { Project } from "@/lib/store";
 import type { SizingInput } from "@/lib/sizing/types";
 import { computeSizing } from "@/lib/sizing/index";
+import { attentionLayout } from "@/lib/sizing/input";
 import { buildBom } from "@/lib/sizing/bom";
 import type { CatalogSnapshot } from "@/lib/sizing/catalog";
 import {
@@ -36,6 +37,7 @@ function toSizingInput(project: Project, catalog: CatalogSnapshot): SizingInput 
     numLayers:  catalogMatch?.layers       ?? 80,
     numKvHeads: catalogMatch?.num_kv_heads ?? 8,
     headDim:    catalogMatch?.head_dim     ?? 128,
+    ...attentionLayout(catalogMatch),
     architecture: model.architecture,
     quantization: model.quantization.toLowerCase(),
     contextLength:       model.contextLength,

@@ -20,6 +20,7 @@ Project knowledge base (named `repo-vault` so it is not confused with HashiCorp 
 | [2026-11-13-proposal-simplify-and-ai-platform-stack.md](./decisions/2026-11-13-proposal-simplify-and-ai-platform-stack.md) | **accepted 2026-11-15** | Complexity review, owner decisions D1–D6, Pre-sales / Platform Engineering split, per-layer validation catalog, Stages 0–8 (inference → AI gateway; fine-tune/training deferred), integration with GuideLLM bench, lm-eval, AI-platform stack and Kong (D7–D10) |
 | [2026-11-15-prd-v0.6-platform-advisor.md](./decisions/2026-11-15-prd-v0.6-platform-advisor.md) | applied to PRD v0.6 (2026-11-16) | PRD v0.6 changes: two app phases, AI-platform taxonomy, validation catalog, integration graph, parsers, bench-LLM / lm-eval / Kong integration, KV fix, ReportModel, LLM default + override |
 | [2026-12-06-proposal-p14.6-kv-per-replica.md](./decisions/2026-12-06-proposal-p14.6-kv-per-replica.md) | **approved, applied 2026-12-12** | P14.6: KV per replica (batch cap 32), avg vs max context, concurrency floor on replicas; Llama-70B × 1,000 users 2,880 → 256 GPUs |
+| [2026-12-12-proposal-p14.6b-attention-aware-kv.md](./decisions/2026-12-12-proposal-p14.6b-attention-aware-kv.md) | **approved, applied 2026-12-15** | P14.6b: MLA / sliding-window / hybrid KV fields and formula; seed + migration; MLA-under-TP fit check |
 
 The dated addenda are historical. Their content has already been merged into `explanation/PRD.md` (see PRD §14 Revision Log). Edit the PRD, not the addenda.
 

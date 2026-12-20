@@ -60,12 +60,31 @@ For Llama 3.1 70B: `num_kv_heads = 8`, `head_dim = 128` → KV dimension is 1024
 
 **FP8 KV cache optimization:** with `fp8KvCache: true`, `bytes_per_param_kv = 1` instead of 2. Effectively doubles KV capacity.
 
+**Attention layout (P14.6b).** Not every layer stores K and V for every token. Three catalog fields describe the layout (all optional; empty = GQA on every layer):
+
+- `attention_type` — what one attention layer caches per token: `gqa` (default) or `mla`.
+- `full_attention_layers` — layers that attend over the whole context (default: all layers).
+- `sliding_window` — tokens the *other* layers hold. Empty = the other layers hold no KV (Mamba / SSM / linear-attention layers in hybrid models).
+
+```
+bytes_per_layer_token = gqa: 2 * num_kv_heads * head_dim * bytes_per_param_kv
+                        mla: (kv_lora_rank + qk_rope_head_dim) * bytes_per_param_kv
+full  = full_attention_layers            # default: num_layers
+other = num_layers - full
+window_tokens(n) = sliding_window set ? min(n, sliding_window) : 0
+kv_per_seq(n) = bytes_per_layer_token * (full * n + other * window_tokens(n)) / 1e9
+```
+
+- **MLA** (Multi-head Latent Attention; DeepSeek-V2/V3, Kimi K2) compresses K and V into one latent vector per layer (`kv_lora_rank`, 512) plus a small decoupled RoPE key (`qk_rope_head_dim`, 64), so there is no `2 ×` and no per-head term. DeepSeek-V3: 61 × (512 + 64) × 2 = 70,272 bytes/token, versus 124,928 with the old 1 × 512 GQA approximation (1.78× more). If `kv_lora_rank` is missing the engine falls back to the GQA formula. MLA has a TP side effect, see §5.5.
+- **Sliding window** (Gemma 2: 21 of 42 layers with a 4,096-token window): window layers stop growing past the window. Gemma 2 9B at 8,192 tokens holds 0.75× the all-full KV; at ≤ 4,096 tokens nothing changes. This assumes the engine frees KV outside the window (vLLM's hybrid KV cache manager, SGLang); engines that allocate full context for every layer need up to 1.33× more for Gemma 2 at max context.
+- **Hybrid** models (attention layers mixed with Mamba / linear-attention layers): set `full_attention_layers` to the attention-layer count and leave `sliding_window` empty. The fixed-size SSM state per sequence is not modelled (small, independent of context length).
+
 **Two contexts.** KV per sequence is computed at two lengths:
 
 ```
 avg_context = min(avg_input_tokens + avg_output_tokens, context_length)   # used for sizing
 max_context = context_length                                              # single-request fit check only
-kv_per_seq(n) = kv_cache_per_token_bytes * n / 1e9
+kv_per_seq(n) = as above (GQA on every layer: kv_cache_per_token_bytes * n / 1e9)
 ```
 
 `avg_context` is a sequence at the end of its generation, the most KV it holds. Sizing every in-flight sequence at `max_context` assumes every user sends a maximum-length prompt at the same time, which over-sizes by `context_length / avg_context` (≈ 10× for an 8k window with 768-token requests).
@@ -176,6 +195,8 @@ ITL_ms                  = decode_time_per_tok_sec * 1000
 ```
 
 **Why MBU:** peak HBM bandwidth is rarely achieved — access patterns, kernel design, and memory controller behavior impose overhead. MBU captures the achieved fraction.
+
+**KV term (P14.6b):** the KV bytes read per token use `kv_per_seq` (§2.2) at the mid-decode context. GQA KV is split across TP GPUs with the heads; an MLA latent is not, so each TP GPU reads the whole latent.
 
 **MBU guidance:**
 - Modern well-tuned inference stacks (vLLM, TRT-LLM): 0.70–0.85
@@ -298,9 +319,15 @@ EP overhead is workload-dependent and not currently modeled analytically — fla
      TP = gpus_per_node    # saturate intra-node fabric
      PP = ceil(min_gpus / gpus_per_node)
      Recommend: InfiniBand 400G or RoCE 100G+ inter-node
-5. If MoE model:
+5. If MLA model and TP > 1:   # P14.6b
+     per_gpu = (vram_model / (TP * PP) + vram_kv_replica / PP) * 1.15
+     while per_gpu > gpu_vram: PP += 1
+     Note: the latent is replicated on every TP GPU; DP attention avoids it
+6. If MoE model:
      Evaluate EP + TP combination; flag advanced
 ```
+
+**MLA under TP:** step 1 treats replica VRAM as evenly spread over its GPUs, which holds for GQA (KV heads split with TP). MLA caches one latent per layer, with no heads to split, so with plain TP every GPU of a pipeline stage holds the full latent for its layers. Step 5 checks memory per GPU and adds pipeline stages until it fits. Example: DeepSeek-V3 FP8 on H200, TP 8, 32 sequences × 32k tokens → 73.7 GB latent + 83.9 GB weights per GPU × 1.15 = 181 GB > 141 GB → PP 2 (90.6 GB per GPU). Data-parallel attention (SGLang, recent vLLM) partitions the cache by request instead, which would avoid the extra stages; it is not modelled.
 
 **Worked example:** Llama 3.1 405B FP16 in 80GB H100:
 - vram_total ≈ 810 GB + KV + overhead ≈ 1000 GB
