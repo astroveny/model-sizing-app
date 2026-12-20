@@ -36,7 +36,7 @@
 | 11 | UX Polish Round 2 | ☑ done |
 | 12 | Server & BoM Override | ☑ done |
 | 13 | Dynamic Catalogs + UX Additions | ☑ done |
-| 14 | Foundation: clean-up, engine correctness, simplification | ◐ P14.1–P14.6b done |
+| 14 | Foundation: clean-up, engine correctness, simplification | ◐ P14.1–P14.6b, P14.6d done |
 | 15 | Two-phase app shell + stack catalog | ☐ proposed |
 | 16 | Inference validation (T0/T1 + T5) | ☐ proposed |
 | 17 | Integration graph + add-on suggestions | ☐ proposed |

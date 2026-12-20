@@ -32,11 +32,12 @@ export function tpOverheadFactor(tp: number): number {
 }
 
 /**
- * PP overhead: ~5% per additional pipeline stage.
+ * PP overhead: ~5% per additional pipeline stage, floored at 0.2 (the linear rule reaches
+ * zero at PP 21, and the engine allows up to MAX_PP).
  * Ref: [3] §5.2
  */
 export function ppOverheadFactor(pp: number): number {
-  return 1 - 0.05 * (pp - 1);
+  return Math.max(0.2, 1 - 0.05 * (pp - 1));
 }
 
 function inferIntraNodeInterconnect(

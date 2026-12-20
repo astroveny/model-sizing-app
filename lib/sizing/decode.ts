@@ -4,46 +4,44 @@
 
 import type { SizingInput, DecodeResult, ShardingResult } from "./types";
 import { lookupThroughput, paramsToSizeBucket } from "./catalog";
-import { batchPerReplica, isMla, kvPerSeqGb } from "./memory";
+import { batchPerReplica, isMla, kvPerSeqGb, vramModelGb } from "./memory";
+import { ppOverheadFactor, tpOverheadFactor } from "./sharding";
 
 /** Memory Bandwidth Utilization — achievable with vLLM/TRT-LLM on modern GPUs */
 const DEFAULT_MBU = 0.70;
 
 /**
- * Analytical ITL from memory bandwidth.
- * bytes_per_tok = (model_weights_bytes + avg_kv_bytes) / tp_gpus
- * itl = bytes_per_tok / (gpu_bw × mbu)
- * Ref: [8] §4.2
+ * How ITL grows with batch: ITL(batch) = ITL(1) × batch^0.26. Fitted to the batch-1 / 8 / 32
+ * scaling in data/throughput.json (dense models only); to be replaced by measurements (Phase 19).
+ * Ref: docs/sizing-math.md §4.4
  */
-function analyticalItlMs(input: SizingInput, sharding: ShardingResult): number {
-  const bytesPerParam: Record<string, number> = {
-    fp32: 4, fp16: 2, bf16: 2, fp8: 1, int8: 1, int4: 0.5,
-  };
-  const bpp = bytesPerParam[input.quantization.toLowerCase()] ?? 2;
+const BATCH_ITL_EXPONENT = 0.26;
 
-  // Weight bytes for this GPU's fraction (TP splits weights)
-  const modelBytesPerGpu = (input.paramsB * 1e9 * bpp) / sharding.tensorParallelism;
+/**
+ * Analytical ITL for one sequence, from memory bandwidth (Ref: [8]; docs/sizing-math.md §4.2):
+ *   bytes_per_gpu = weights / TP + KV (GQA: / TP; MLA latent: not split)
+ *   itl_1 = bytes_per_gpu / (gpu_bw × mbu) / (tp_overhead × pp_overhead)
+ * TP is applied once, to the bytes. PP adds no speed-up: a token passes every stage in turn.
+ */
+function singleSequenceItlMs(input: SizingInput, sharding: ShardingResult): number {
+  const { tensorParallelism: tp, pipelineParallelism: pp } = sharding;
+  const weightBytesPerGpu = (vramModelGb(input.paramsB, input.quantization) * 1e9) / tp;
 
-  // KV bytes for avg context (half of max context as proxy for mid-decode)
-  const avgContext = Math.min(input.avgInputTokens + input.avgOutputTokens / 2, input.contextLength);
-  // Attention-aware KV (§2.2). GQA heads split across TP; an MLA latent cannot be split, so
+  // KV at the mid-decode context. GQA heads split across TP; an MLA latent cannot be split, so
   // every TP GPU reads the whole latent (§5.5).
+  const avgContext = Math.min(input.avgInputTokens + input.avgOutputTokens / 2, input.contextLength);
   const kvBytes = kvPerSeqGb(input, avgContext, input.fp8KvCache) * 1e9;
-  const kvBytesPerGpu = isMla(input) ? kvBytes : kvBytes / sharding.tensorParallelism;
+  const kvBytesPerGpu = isMla(input) ? kvBytes : kvBytes / tp;
 
-  const totalBytesPerToken = modelBytesPerGpu + kvBytesPerGpu;
-
-  // Effective BW across all TP GPUs
-  const effectiveBwGbps =
-    input.gpu.memory_bandwidth_gbps * DEFAULT_MBU * sharding.tensorParallelism;
-
-  const itlSec = totalBytesPerToken / (effectiveBwGbps * 1e9);
-  return itlSec * 1000;
+  const gpuBytesPerSec = input.gpu.memory_bandwidth_gbps * 1e9 * DEFAULT_MBU;
+  const overhead = tpOverheadFactor(tp) * ppOverheadFactor(pp);
+  return ((weightBytesPerGpu + kvBytesPerGpu) / gpuBytesPerSec / overhead) * 1000;
 }
 
 /**
  * Decode calculator.
  * Prefers empirical throughput lookup; falls back to analytical estimate.
+ * ITL is per user; throughput is per replica (the whole batch): throughput = batch / ITL.
  * Ref: [4] §4, [8]
  */
 export function computeDecode(
@@ -67,15 +65,15 @@ export function computeDecode(
   let confidence: DecodeResult["confidence"] = "medium";
 
   if (lookupTps !== null) {
-    // Empirical path: derive ITL from throughput
+    // Empirical path: the table holds tok/s for the whole batch of the row used
     tpsPerReplica = lookupTps;
-    itlMs = 1000 / tpsPerReplica;
+    itlMs = (nearestBatch * 1000) / tpsPerReplica;
     usedLookup = true;
     confidence = "high";
   } else {
     // Analytical fallback
-    itlMs = analyticalItlMs(input, sharding);
-    tpsPerReplica = itlMs > 0 ? 1000 / itlMs : 1;
+    itlMs = singleSequenceItlMs(input, sharding) * Math.pow(batchSize, BATCH_ITL_EXPONENT);
+    tpsPerReplica = itlMs > 0 ? (batchSize * 1000) / itlMs : 1;
     confidence = "low";
   }
 

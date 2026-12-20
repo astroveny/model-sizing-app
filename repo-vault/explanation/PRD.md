@@ -1118,8 +1118,10 @@ mbu                = 0.6 to 0.8       # Memory Bandwidth Utilization
 bytes_per_tok_read = (params * bytes_per_param) + kv_cache_bytes_in_context
 decode_time_per_tok_sec = bytes_per_tok_read /
                           (gpu_memory_bandwidth_Bps * mbu * num_gpus_tp)
-ITL_ms             = decode_time_per_tok_sec * 1000   # Inter-Token Latency
-decode_throughput  = 1 / decode_time_per_tok_sec      # tokens/sec per request
+                          / (tp_overhead_factor * pp_overhead_factor)
+ITL_1_ms           = decode_time_per_tok_sec * 1000   # one sequence
+ITL_ms             = ITL_1_ms * batch^0.26            # Inter-Token Latency at the replica's batch
+throughput_replica = batch * 1000 / ITL_ms            # tokens/sec over the whole batch
 end_to_end_ms      = TTFT_ms + (output_tokens * ITL_ms)
 ```
 
@@ -1131,6 +1133,7 @@ end_to_end_ms      = TTFT_ms + (output_tokens * ITL_ms)
 **Batching changes the math:**
 - Continuous batching amortizes weight reads across requests in the batch. As batch size grows, decode becomes more compute-bound and less bandwidth-bound.
 - Effective decode throughput per replica = `sum(decode_throughput of all in-flight requests)` up to saturation.
+- When `data/throughput.json` has the GPU and model size, the engine uses the table instead: `ITL_ms = table_batch * 1000 / table_tps`. Derivation and limits: `docs/sizing-math.md` §4.2, §4.4 (v0.6.2, P14.6d).
 
 #### 7.1.4 Model sharding (TP / PP / EP)
 
@@ -1300,6 +1303,7 @@ To illustrate the full flow:
 - `bytes_per_tok ≈ 140 GB + ~20 GB KV = 160 GB`
 - `ITL ≈ 160 / 9380 = 17 ms/token`
 - `end_to_end = 180 + 500 × 17 = 8680 ms` → just over 8s target
+- Note (v0.6.2): this example is for a single sequence. At batch 32 the engine uses the throughput table and gives 37.2 ms/token; see `docs/sizing-math.md` §4.4.
 
 **Optimization sweep (§7.6):**
 - Enable FP8 KV cache + speculative decoding (1.8x) → effective ITL ≈ 9.5 ms
@@ -1996,6 +2000,7 @@ Minimum pairings:
 | v0.5 | 2026-04-26 | Claude + owner | **§8.6 Dynamic Catalogs:** hybrid seed + DB storage for servers, GPUs, LLM models; append-only seed merge on boot; admin UI at `/settings/catalogs/*`; manual + URL-assisted entry with `catalog-extract` LLM feature; origin tracking (`seed` / `seed-edited` / `user`). **§5.2** adds 5 new tables (servers, server_gpu_configs, gpus, llm_models, workload_references). **§5.1 `LlmFeatureId`** adds `catalog-extract`. **§8.5.x** disabled-state + dynamic button labels (fixes "Ask Claude" routing regression). **§6.0.z** sidebar version display (build SHA + date from build-time env vars). **§6.1.z** Workload tab reference URLs block. **§6.5.x** ExplainBox maximize / modal view. |
 | v0.6 | 2026-11-16 | Claude + owner | Two app phases (Pre-sales / Platform Engineering, §1.1, §2.1, §3.1, §6.0.1, §6.7); AI-platform T0–T7 taxonomy imported as catalog (§6.8); per-tier validation catalog (§6.9, §7.10), integration graph (§6.10, §7.11), config parsers; bench-LLM and lm-eval file integration (§6.11); performance profiles: reference / predicted / measured (§7.9); inverse path (§7.8); workload presets (§7.12); Kong-first gateway; KV-per-replica and avg-context corrections (§7.1.1, §7.1.5); unified ReportModel + unused export routes removed (§6.4.z); LLM routing default + override (§8.5.3, §8.5.7); §5.1.x / §5.2 data model additions; §9 points to Phases 14–22; §10 tree updated for `repo-vault/` and v0.6 modules; §12.1 Q3 and Q5 closed. Source: `repo-vault/decisions/2026-11-15-prd-v0.6-platform-advisor.md`. |
 | v0.6.1 | 2026-12-15 | Claude + owner | **§5.2 `llm_models`** adds attention-layout columns `attention_type`, `kv_lora_rank`, `qk_rope_head_dim`, `full_attention_layers`, `sliding_window` (MLA, sliding-window and hybrid KV; `docs/sizing-math.md` §2.2, §5.5). **§8.6 seed loading:** a migration may fill new columns on unedited `seed` rows. Source: `repo-vault/decisions/2026-12-12-proposal-p14.6b-attention-aware-kv.md` (P14.6b). |
+| v0.6.2 | 2026-12-20 | Claude + owner | **§7.1.3** decode: ITL at the replica's batch, TP/PP overhead, throughput = batch / ITL, table lookup. **§7.7:** note that the example ITL is for a single sequence. Source: `repo-vault/decisions/2026-12-20-proposal-a10-decode-itl-throughput.md` (P14.6d). |
 
 ---
 

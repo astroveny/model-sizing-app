@@ -95,6 +95,14 @@
 - **Verify:** importing `meta-llama/Llama-3.1-70B` gives 80 / 8 / 128; importing `deepseek-ai/DeepSeek-V3` gives MLA 512 + 64; a 140B dense project not in the catalog shows the note
 - **Refs:** open-items A9
 
+### ☑ P14.6d — Fix decode ITL and throughput per replica
+- **Order:** before P14.6c (owner, 2026-12-20), because the latency shown today is wrong.
+- **Action:** propose the `docs/sizing-math.md` §4 change first; after approval, correct the lookup-path ITL and the analytical ITL / throughput in `decode.ts`.
+- **Deliverable:** corrected `decode.ts`, tests, reviewed snapshot diff
+- **Verify:** Llama-70B FP16 on H100 at batch 32 shows ITL ≈ 37.2 ms with GPU counts unchanged; throughput per replica × ITL = batch; MoE fixtures match the proposal's table
+- **Refs:** open-items A10, A11
+- **Result (2026-12-20):** done. Owner approved all three decisions ([proposal](../repo-vault/decisions/2026-12-20-proposal-a10-decode-itl-throughput.md)): lookup ITL = table batch / tps; analytical option b2 (TP applied once, TP/PP overhead, batch^0.26, throughput = batch / ITL); missed latency targets only warn (A11). `ppOverheadFactor` floored at 0.2, because the linear rule reaches zero at PP 21. `docs/sizing-math.md` §4.2, §4.4, §5.2, §9 updated. Snapshot: Llama-70B ITL 1.2 → 37.2 ms, GPUs unchanged (16 / 256); DeepSeek-V3 256 → 208 GPUs and 1.2T MoE 144 → 112, both now over the 10 s target with a warning. PRD §7.1.3 and a §7.7 note updated (v0.6.2). 214/214 tests pass; typecheck and lint clean.
+
 ### ☐ P14.7 — `Finding` / `Rule` types
 - **Action:** Create `lib/stack/types.ts` (`Finding`, `Rule`, `TierStatus`). Convert engine notes to `Finding[]` at the boundary; Build page `EngineNotes` renders findings.
 - **Verify:** Build page shows the same notes; typecheck green

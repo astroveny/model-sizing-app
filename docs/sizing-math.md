@@ -189,10 +189,13 @@ Every forward pass re-reads the entire weight matrix once (weights don't change)
 
 ```
 mbu                     = 0.6 to 0.8     # Memory Bandwidth Utilization
-decode_time_per_tok_sec = bytes_per_tok_read /
-                          (gpu_memory_bandwidth_Bps * mbu * num_gpus_tp)
-ITL_ms                  = decode_time_per_tok_sec * 1000
+bytes_per_gpu           = bytes_per_tok_read / num_gpus_tp     # an MLA latent is not divided, see below
+decode_time_per_tok_sec = bytes_per_gpu / (gpu_memory_bandwidth_Bps * mbu)
+                          / (tp_overhead_factor * pp_overhead_factor)     # §5.4
+ITL_1_ms                = decode_time_per_tok_sec * 1000       # one sequence; §4.4 adds the batch
 ```
+
+TP is applied once, to the bytes. PP gives no speed-up, because a token passes through every stage in turn.
 
 **Why MBU:** peak HBM bandwidth is rarely achieved — access patterns, kernel design, and memory controller behavior impose overhead. MBU captures the achieved fraction.
 
@@ -229,7 +232,21 @@ effective_per_request_decode_time = max(
 
 As batch grows, decode shifts from bandwidth-bound to compute-bound. Beyond some batch size (depends on model + GPU), adding requests no longer reduces per-request latency.
 
-The engine uses a lookup table from `data/throughput.json` for realistic per-GPU per-model-size tokens/sec-per-request numbers at realistic batch sizes, rather than deriving this analytically for v1.
+**What the engine does (P14.6d).** ITL is the time between tokens for *one* user; throughput per replica counts *every* user in the batch. They are linked by `throughput = batch / ITL`.
+
+```
+Lookup (GPU + model size in data/throughput.json):
+  throughput_replica = table tok/s              # whole batch, not per request
+  ITL_ms             = table_batch * 1000 / throughput_replica
+
+Analytical (no table entry; confidence "low"):
+  ITL_ms             = ITL_1_ms * batch^0.26    # ITL_1_ms from §4.2
+  throughput_replica = batch * 1000 / ITL_ms
+```
+
+Example: Llama 70B FP16 on H100 at batch 32 → 860 tok/s → 32,000 / 860 = 37.2 ms per token.
+
+**Why batch^0.26:** it fits the table's own scaling (batch 8 gives about 4.8× the throughput of batch 1, batch 32 about 12.8×). Treating the batch as free would overstate throughput by about 2.4× at batch 32. With the exponent, the analytical path averages 1.14× the table at batch 32 (1.5× at TP 8), and single rows scatter by about ×/÷ 1.75. The table has no large MoE rows and its scaling is so uniform that it may be derived rather than measured, so measurements (Phase 19) should replace both.
 
 The batch used for the lookup is the same `batch_per_replica` that §2.3 sizes KV for (rounded to the nearest table batch: 1, 8 or 32).
 
@@ -284,7 +301,7 @@ Splits layers into stages. Stage 1 has layers 1-N, stage 2 has layers N+1 to 2N,
 pp_overhead_factor = 1 - (0.05 * (PP - 1))
 ```
 
-PP=1 → 1.0, PP=2 → 0.95, PP=4 → 0.85.
+PP=1 → 1.0, PP=2 → 0.95, PP=4 → 0.85. The engine floors the factor at 0.2 (reached at PP=17), because the linear rule would hit zero at PP=21.
 
 ### 5.3 Expert Parallelism (EP) — MoE only
 
@@ -434,6 +451,7 @@ The engine uses these defaults and surfaces them as explicit assumptions in ever
 | MBU | 0.70 | 0.60–0.85 | Achievable with vLLM/TRT-LLM/TGI on modern GPUs |
 | VRAM overhead | 15% | 10–25% | With PagedAttention; higher without |
 | Batch per replica | 32 | 8–256 | Largest batch in `data/throughput.json`; vLLM default `max_num_seqs` is 256. Fixed in code for now (§2.3) |
+| Batch slowdown | batch^0.26 on ITL | — | Analytical decode path only; fitted to `data/throughput.json` (§4.4) |
 | TP overhead | 8%/doubling | 5–12% | Conservative; varies by interconnect |
 | PP overhead | 5%/stage | 3–10% | Assumes well-tuned microbatching |
 | FP8 MFU penalty | 0.9× | 0.85–0.95 | Less mature kernels |
