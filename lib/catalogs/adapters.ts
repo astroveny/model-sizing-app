@@ -64,6 +64,7 @@ export function adaptModel(m: LlmModelRow): ModelCatalogEntry {
     sliding_window: m.slidingWindow ?? undefined,
     architecture: (m.architecture ?? "dense") as "dense" | "moe",
     context_length_max: m.contextLengthMax ?? 8192,
+    huggingface_id: m.huggingfaceId ?? undefined,
     notes: m.notes ?? undefined,
   };
 }

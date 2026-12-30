@@ -14,15 +14,10 @@ function inferArchParams(paramsB: number): { numLayers: number; numKvHeads: numb
   return { numLayers: 126, numKvHeads: 8, headDim: 128 };
 }
 
-/**
- * Attention layout fields from a catalog entry (P14.6b; docs/sizing-math.md §2.2).
- * Shared by every Discovery → SizingInput mapper (Build page and the exporters) so they agree.
- * Empty when there is no catalog match: the engine then uses GQA on every layer.
- */
-export function attentionLayout(
-  entry: ModelCatalogEntry | null | undefined
+/** Attention layout fields from a catalog entry (P14.6b; docs/sizing-math.md §2.2). */
+function attentionLayout(
+  entry: ModelCatalogEntry
 ): Pick<SizingInput, "attentionType" | "kvLoraRank" | "qkRopeHeadDim" | "fullAttentionLayers" | "slidingWindow"> {
-  if (!entry) return {};
   const layout = {
     attentionType: entry.attention_type,
     kvLoraRank: entry.kv_lora_rank,
@@ -34,12 +29,55 @@ export function attentionLayout(
   return Object.fromEntries(Object.entries(layout).filter(([, v]) => v != null)) as typeof layout;
 }
 
-function lookupModelParams(paramsB: number, architecture: "dense" | "moe", catalog: CatalogSnapshot) {
-  const candidates = catalog.modelCatalog.filter((m) => m.architecture === architecture);
-  if (candidates.length === 0) return null;
-  return candidates.reduce((best, m) =>
-    Math.abs(m.params_b - paramsB) < Math.abs(best.params_b - paramsB) ? m : best
-  );
+type DiscoveryModel = DiscoveryState["model"];
+export type ModelArchitecture = Pick<
+  SizingInput,
+  "numLayers" | "numKvHeads" | "headDim" | "attentionType" | "kvLoraRank" | "qkRopeHeadDim" | "fullAttentionLayers" | "slidingWindow" | "kvEstimatedFrom"
+>;
+
+/** Same size, allowing for nominal vs exact counts (DeepSeek-V3: 671 vs 684.5 with its MTP layer). */
+const NAME_MATCH_SIZE_TOLERANCE = 0.1;
+/** When the project gives no model name, this close in size counts as being in the catalog. */
+const UNNAMED_SIZE_TOLERANCE = 0.05;
+
+/** "meta-llama/Llama-3.1-70B" → "llama3170b" */
+function normalizeName(name: string): string {
+  return name.slice(name.lastIndexOf("/") + 1).toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+/** True when one name starts with the other, so "-Instruct" or "v0.3" suffixes still match. */
+function namesMatch(a: string, b: string): boolean {
+  return a !== "" && b !== "" && (a.startsWith(b) || b.startsWith(a));
+}
+
+/**
+ * Layers, KV heads and attention layout for a project's model. Shared by the Build page and both
+ * exporters so they size the same model (open-items A7). Order: catalog entry with the same name
+ * and about the same size → nearest size of the same architecture → size table. The last two are
+ * estimates, so they set `kvEstimatedFrom`, which the engine turns into a note.
+ */
+export function resolveModelArchitecture(model: DiscoveryModel, catalog: CatalogSnapshot): ModelArchitecture {
+  const sizeGap = (m: ModelCatalogEntry) => Math.abs(m.params_b - model.params);
+  const nearest = (list: ModelCatalogEntry[]) =>
+    list.reduce<ModelCatalogEntry | null>((best, m) => (!best || sizeGap(m) < sizeGap(best) ? m : best), null);
+
+  const candidates = catalog.modelCatalog.filter((m) => m.architecture === model.architecture && m.layers > 0);
+  const name = normalizeName(model.name);
+  const named = nearest(candidates.filter((m) =>
+    sizeGap(m) <= model.params * NAME_MATCH_SIZE_TOLERANCE &&
+    [m.name, m.huggingface_id ?? ""].some((n) => namesMatch(name, normalizeName(n)))
+  ));
+  const entry = named ?? nearest(candidates);
+  if (!entry) return { ...inferArchParams(model.params), kvEstimatedFrom: "a table of typical models by size" };
+
+  const known = named !== null || (name === "" && sizeGap(entry) <= model.params * UNNAMED_SIZE_TOLERANCE);
+  return {
+    numLayers: entry.layers,
+    numKvHeads: entry.num_kv_heads,
+    headDim: entry.head_dim,
+    ...attentionLayout(entry),
+    ...(known ? {} : { kvEstimatedFrom: entry.name }),
+  };
 }
 
 function mapPattern(pattern: DeploymentPattern): string {
@@ -68,9 +106,6 @@ export function toSizingInput(
   const gpu = catalog.getGpuById(gpuId) ?? catalog.getGpuById("h100-sxm");
   if (!gpu) return null;
 
-  const catalogMatch = lookupModelParams(model.params, model.architecture, catalog);
-  const arch = catalogMatch ?? inferArchParams(model.params);
-
   const paramsB = model.params;
   const activeParamsB = model.architecture === "moe" && model.moeActiveParams
     ? model.moeActiveParams
@@ -79,10 +114,7 @@ export function toSizingInput(
   return {
     paramsB,
     activeParamsB,
-    numLayers:  "layers"      in arch ? arch.layers      : (arch as ReturnType<typeof inferArchParams>).numLayers,
-    numKvHeads: "num_kv_heads" in arch ? arch.num_kv_heads : (arch as ReturnType<typeof inferArchParams>).numKvHeads,
-    headDim:    "head_dim"    in arch ? arch.head_dim    : (arch as ReturnType<typeof inferArchParams>).headDim,
-    ...attentionLayout(catalogMatch),
+    ...resolveModelArchitecture(model, catalog),
     architecture: model.architecture,
     quantization: model.quantization.toLowerCase(),
     contextLength: model.contextLength,

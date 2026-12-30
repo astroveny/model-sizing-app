@@ -3,7 +3,7 @@ import type { BomExport } from "./bom-schema";
 import { BOM_SCHEMA_VERSION } from "./bom-schema";
 import { buildBom } from "@/lib/sizing/bom";
 import { computeSizing } from "@/lib/sizing/index";
-import { attentionLayout } from "@/lib/sizing/input";
+import { resolveModelArchitecture } from "@/lib/sizing/input";
 import type { CatalogSnapshot } from "@/lib/sizing/catalog";
 import type { SizingInput } from "@/lib/sizing/types";
 
@@ -16,18 +16,10 @@ function toSizingInput(project: Project, catalog: CatalogSnapshot): SizingInput 
   const gpu = catalog.getGpuById(gpuId) ?? catalog.getGpuById("h100-sxm");
   if (!gpu) return null;
 
-  const catalogMatch = catalog.modelCatalog.reduce<typeof catalog.modelCatalog[0] | null>((best, m) =>
-    !best || Math.abs(m.params_b - model.params) < Math.abs(best.params_b - model.params) ? m : best, null);
-
-  const numLayers  = catalogMatch?.layers       ?? 80;
-  const numKvHeads = catalogMatch?.num_kv_heads ?? 8;
-  const headDim    = catalogMatch?.head_dim     ?? 128;
-
   return {
     paramsB: model.params,
     activeParamsB: model.architecture === "moe" && model.moeActiveParams ? model.moeActiveParams : model.params,
-    numLayers, numKvHeads, headDim,
-    ...attentionLayout(catalogMatch),
+    ...resolveModelArchitecture(model, catalog),
     architecture: model.architecture,
     quantization: model.quantization.toLowerCase(),
     contextLength: model.contextLength,

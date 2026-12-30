@@ -74,6 +74,7 @@ export type ModelCatalogEntry = {
   sliding_window?: number;
   architecture: "dense" | "moe";
   context_length_max: number;
+  huggingface_id?: string;
   notes?: string;
 };
 
@@ -100,14 +101,16 @@ export type SizingInput = {
   numKvHeads: number;
   headDim: number;
   architecture: "dense" | "moe";
-  quantization: string;
+  quantization: string;         // FP16 | FP8 | INT8 | INT4 | BF16 | FP32
 
   // Attention layout (P14.6b; docs/sizing-math.md §2.2). Optional; empty = GQA on every layer.
   attentionType?: "gqa" | "mla";
   kvLoraRank?: number;          // MLA latent size (DeepSeek-V3: 512)
   qkRopeHeadDim?: number;       // MLA decoupled RoPE key size (DeepSeek-V3: 64)
   fullAttentionLayers?: number; // layers with full-context attention; default = numLayers
-  slidingWindow?: number;       // tokens the other layers hold; empty = they hold no KV         // FP16 | FP8 | INT8 | INT4 | BF16 | FP32
+  slidingWindow?: number;       // tokens the other layers hold; empty = they hold no KV
+  /** Set when the model is not in the catalog: where the layout above was borrowed from (P14.6c). */
+  kvEstimatedFrom?: string;
 
   // Context & load
   contextLength: number;

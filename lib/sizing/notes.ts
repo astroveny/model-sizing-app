@@ -37,6 +37,16 @@ export function generateNotes(
     notes.push({ category: "info", message: msg });
   }
 
+  // --- Borrowed architecture (P14.6c) ---
+  if (input.kvEstimatedFrom) {
+    notes.push({
+      category: "warning",
+      message:
+        `KV estimated: model not in catalog. Layers and KV size are taken from ${input.kvEstimatedFrom}. ` +
+        `Add the model in Settings → Catalogs → LLM Models (Import from Hugging Face) for exact values.`,
+    });
+  }
+
   // --- Latency vs target ---
   const estimatedEndToEndMs = optimizations.adjustedTtftMs + optimizations.adjustedItlMs * input.avgOutputTokens;
   if (estimatedEndToEndMs > input.targetEndToEndMs) {

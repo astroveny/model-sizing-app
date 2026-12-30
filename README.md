@@ -184,6 +184,14 @@ OPENAI_COMPATIBLE_MODEL=gemma-4-27b
 
 Switching providers is a matter of editing `.env` and restarting. The app uses a provider abstraction under the hood — see `lib/llm/provider.ts`.
 
+### Hugging Face token (optional)
+
+Settings → Catalogs → LLM Models can import a model's architecture from its Hugging Face `config.json`. Public models need no token. For gated models such as `meta-llama/*`, accept the license on Hugging Face, then set a read-only token and restart:
+```env
+HF_TOKEN=hf_...
+```
+Without internet access, enter the values manually.
+
 ### Storage paths (Docker only)
 
 By default the container mounts `./data` and `./uploads` from the repo root. To change:
