@@ -14,6 +14,7 @@ import { ModelPlatformPanel }  from "@/components/build/ModelPlatformPanel";
 import { ApplicationPanel }    from "@/components/build/ApplicationPanel";
 import { VendorComparison }    from "@/components/build/VendorComparison";
 import { EngineNotes }         from "@/components/build/EngineNotes";
+import { noteCategory }        from "@/lib/sizing/notes";
 import { OverrideStrip }       from "@/components/build/OverrideBadge";
 import { RackLayout }          from "@/components/build/diagrams/RackLayout";
 import { ArchitectureDiagram } from "@/components/build/diagrams/ArchitectureDiagram";
@@ -89,7 +90,7 @@ export default function BuildPage() {
       </div>
 
       {/* Engine notes */}
-      <EngineNotes notes={result.notes} defaultOpen={result.notes.some((n) => n.startsWith("[WARNING]"))} />
+      <EngineNotes findings={result.findings} defaultOpen={result.findings.some((f) => noteCategory(f) === "warning")} />
     </div>
   );
 }

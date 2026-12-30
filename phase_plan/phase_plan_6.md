@@ -111,10 +111,11 @@
 - **Refs:** open-items A12
 - **Result (2026-12-30):** done; all three verified by checksum.
 
-### ☐ P14.7 — `Finding` / `Rule` types
+### ☑ P14.7 — `Finding` / `Rule` types
 - **Action:** Create `lib/stack/types.ts` (`Finding`, `Rule`, `TierStatus`). Convert engine notes to `Finding[]` at the boundary; Build page `EngineNotes` renders findings.
 - **Verify:** Build page shows the same notes; typecheck green
 - **Refs:** v0.6 A.4
+- **Result (2026-12-30):** done. `computeSizing` returns `findings` (stable `sizing.*` rule IDs, tier, severity, separate `fix`); `notes` is derived from them, so export text is unchanged. A recommendation is an `info` finding with a `fix`. Snapshot: 216 lines added, none removed. Notes panel HTML is identical before and after for the 4 fixtures. `Rule` is only a type until Phase 16.
 
 ### ☐ P14.8 — Unified `ReportModel`
 - **Action:** `lib/export/report-model.ts` extracts once from project + sizing + overrides; Proposal PDF, DOCX, JSON BoM and Build Report PDF/MD render from it. Remove the duplicate logic in `build-bom-export.ts` / `build-report-extract.ts`.

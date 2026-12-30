@@ -1,6 +1,8 @@
 // Ref: [1] Kaplan et al. 2020 — scaling laws; [4] Kwon et al. 2023 — PagedAttention
 // Ref: [7] HF "Making LLMs Go Brrr"
 
+import type { Finding } from "@/lib/stack/types";
+
 // ---------------------------------------------------------------------------
 // Catalog types (loaded from data/*.json)
 // ---------------------------------------------------------------------------
@@ -224,6 +226,8 @@ export type SizingEngineResult = {
   optimizations: OptimizationsResult;
   capacity: CapacityResult;
   endToEndMs: number;
+  findings: Finding[];
+  /** Text form of `findings`, for the exports. */
   notes: string[];
   confidence: "high" | "medium" | "low";
 };

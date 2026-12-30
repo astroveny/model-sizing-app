@@ -3,14 +3,8 @@
 import { useState } from "react";
 import { ChevronDown, ChevronUp, Info, AlertTriangle, Lightbulb } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-type Note = string; // "[INFO] ..." | "[WARNING] ..." | "[RECOMMENDATION] ..."
-
-function parseNote(note: Note): { category: "info" | "warning" | "recommendation"; message: string } {
-  if (note.startsWith("[WARNING]"))        return { category: "warning",        message: note.replace("[WARNING] ", "") };
-  if (note.startsWith("[RECOMMENDATION]")) return { category: "recommendation", message: note.replace("[RECOMMENDATION] ", "") };
-  return { category: "info", message: note.replace("[INFO] ", "") };
-}
+import { findingText, noteCategory } from "@/lib/sizing/notes";
+import type { Finding } from "@/lib/stack/types";
 
 const ICON = {
   info:           <Info       className="h-3.5 w-3.5 text-[var(--accent-primary)] shrink-0 mt-0.5" />,
@@ -18,13 +12,13 @@ const ICON = {
   recommendation: <Lightbulb  className="h-3.5 w-3.5 text-[var(--success)] shrink-0 mt-0.5" />,
 };
 
-type Props = { notes: string[]; defaultOpen?: boolean };
+type Props = { findings: Finding[]; defaultOpen?: boolean };
 
-export function EngineNotes({ notes, defaultOpen = false }: Props) {
+export function EngineNotes({ findings, defaultOpen = false }: Props) {
   const [open, setOpen] = useState(defaultOpen);
-  if (notes.length === 0) return null;
+  if (findings.length === 0) return null;
 
-  const warnings = notes.filter((n) => n.startsWith("[WARNING]")).length;
+  const warnings = findings.filter((f) => noteCategory(f) === "warning").length;
 
   return (
     <div className="rounded-lg border">
@@ -34,7 +28,7 @@ export function EngineNotes({ notes, defaultOpen = false }: Props) {
       >
         <span className="flex items-center gap-2">
           Engine notes
-          <span className="rounded-full bg-[var(--bg-subtle)] px-1.5 py-0.5 text-xs tabular-nums">{notes.length}</span>
+          <span className="rounded-full bg-[var(--bg-subtle)] px-1.5 py-0.5 text-xs tabular-nums">{findings.length}</span>
           {warnings > 0 && (
             <span className="rounded-full bg-[var(--warning)]/10 text-[var(--warning)] px-1.5 py-0.5 text-xs">
               {warnings} warning{warnings > 1 ? "s" : ""}
@@ -46,15 +40,15 @@ export function EngineNotes({ notes, defaultOpen = false }: Props) {
 
       {open && (
         <ul className="border-t divide-y">
-          {notes.map((note, i) => {
-            const { category, message } = parseNote(note);
+          {findings.map((finding, i) => {
+            const category = noteCategory(finding);
             return (
               <li key={i} className={cn("flex gap-2 px-4 py-2.5 text-xs",
                 category === "warning"        && "bg-[var(--warning)]/5",
                 category === "recommendation" && "bg-[var(--success)]/5",
               )}>
                 {ICON[category]}
-                <span className="text-[var(--text-secondary)] leading-relaxed">{message}</span>
+                <span className="text-[var(--text-secondary)] leading-relaxed">{findingText(finding)}</span>
               </li>
             );
           })}
