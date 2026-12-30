@@ -1,7 +1,7 @@
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
-import path from "path";
 import * as schema from "./schema";
+import { resolveDbPath } from "./path";
 import { v4 as uuid } from "uuid";
 import { encrypt } from "../utils/crypto";
 
@@ -10,8 +10,7 @@ let _db: ReturnType<typeof drizzle<typeof schema>> | null = null;
 
 export function getDb() {
   if (!_db) {
-    const dbPath = path.join(process.cwd(), "data", "ml-sizer.db");
-    const sqlite = new Database(dbPath);
+    const sqlite = new Database(resolveDbPath());
     sqlite.pragma("journal_mode = WAL");
     sqlite.pragma("foreign_keys = ON");
     _db = drizzle(sqlite, { schema });
