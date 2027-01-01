@@ -10,6 +10,23 @@ import { LlmModelDialog } from "@/components/catalogs/LlmModelDialog";
 import { toast } from "sonner";
 import type { LlmModelRow } from "@/lib/catalogs/index";
 
+async function loadCatalogExtractAssigned(res: Response): Promise<boolean | undefined> {
+  if (!res.ok) return undefined;
+  const routing = await res.json() as Record<string, string | null>;
+  return !!routing["catalog-extract"];
+}
+
+async function loadLlmModelsPage() {
+  const [modelsRes, routingRes] = await Promise.all([
+    fetch("/api/admin/catalogs/llm-models"),
+    fetch("/api/settings/routing"),
+  ]);
+  return {
+    models: modelsRes.ok ? (await modelsRes.json() as { models: LlmModelRow[] }).models : undefined,
+    extractAssigned: await loadCatalogExtractAssigned(routingRes),
+  };
+}
+
 export default function LlmModelsAdminPage() {
   const [models, setModels] = useState<LlmModelRow[]>([]);
   const [showDeprecated, setShowDeprecated] = useState(false);
@@ -18,20 +35,10 @@ export default function LlmModelsAdminPage() {
   const [editModel, setEditModel] = useState<LlmModelRow | null>(null);
   const [catalogExtractAssigned, setCatalogExtractAssigned] = useState(false);
 
-  const refresh = useCallback(async () => {
-    const [modelsRes, routingRes] = await Promise.all([
-      fetch("/api/admin/catalogs/llm-models"),
-      fetch("/api/settings/routing"),
-    ]);
-    if (modelsRes.ok) {
-      const data = await modelsRes.json() as { models: LlmModelRow[] };
-      setModels(data.models);
-    }
-    if (routingRes.ok) {
-      const routing = await routingRes.json() as Record<string, string | null>;
-      setCatalogExtractAssigned(!!routing["catalog-extract"]);
-    }
-  }, []);
+  const refresh = useCallback(() => loadLlmModelsPage().then((d) => {
+    if (d.models) setModels(d.models);
+    if (d.extractAssigned !== undefined) setCatalogExtractAssigned(d.extractAssigned);
+  }), []);
 
   useEffect(() => { refresh(); }, [refresh]);
 

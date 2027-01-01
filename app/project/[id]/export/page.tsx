@@ -2,8 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { useProjectStore } from "@/lib/store";
-import { buildBomExport } from "@/lib/export/build-bom-export";
-import { extractBuildReport } from "@/lib/export/build-report-extract";
+import { extractReportModel, toBomExport } from "@/lib/export/report-model";
 import { BomTable } from "@/components/export/BomTable";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +14,7 @@ import { saveProjectAction } from "@/lib/actions/projects";
 import { toast } from "sonner";
 import type { BomItem } from "@/lib/store";
 import { useCatalog, getCatalogSnapshotSync } from "@/lib/catalogs/client";
+import { useBrowserStorage } from "@/lib/hooks/useBrowserStorage";
 
 type Generating = "proposal-pdf" | "build-report-pdf" | "proposal-docx" | "build-report-md" | "bom-json" | null;
 
@@ -42,19 +42,16 @@ export default function ExportPage() {
   const catalog = useCatalog();
 
   const [generating, setGenerating] = useState<Generating>(null);
-  const [pricingDismissed, setPricingDismissed] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return sessionStorage.getItem("ml-sizer:bom-pricing-dismissed") === "1";
-  });
+  const [pricingFlag, setPricingFlag] = useBrowserStorage("session", "ml-sizer:bom-pricing-dismissed");
+  const pricingDismissed = pricingFlag === "1";
 
   function dismissPricing() {
-    sessionStorage.setItem("ml-sizer:bom-pricing-dismissed", "1");
-    setPricingDismissed(true);
+    setPricingFlag("1");
   }
 
-  const bom = useMemo(() => {
+  const model = useMemo(() => {
     if (!project || !catalog) return null;
-    return buildBomExport(project, catalog);
+    return extractReportModel(project, catalog);
   }, [project, catalog]);
 
   const bomOverrides = useMemo<Record<string, Partial<BomItem>>>(() => {
@@ -62,12 +59,6 @@ export default function ExportPage() {
   }, [project]);
 
   const hasOverrides = Object.keys(bomOverrides).length > 0;
-
-  const currentGpuId = useMemo(() => {
-    if (!project) return "h100-sxm";
-    const hw = project.discovery.hardware;
-    return hw.preferredGpu ?? (hw.preferredVendor === "amd" ? "mi300x" : "h100-sxm");
-  }, [project]);
 
   if (!project) {
     return <div className="p-8 text-[var(--text-secondary)]">No project loaded.</div>;
@@ -82,14 +73,14 @@ export default function ExportPage() {
     const p = useProjectStore.getState().activeProject;
     const cat = getCatalogSnapshotSync();
     if (!p || !cat) return;
-    const freshBom = buildBomExport(p, cat);
+    const freshModel = extractReportModel(p, cat);
     setGenerating("proposal-pdf");
     try {
       const { pdf } = await import("@react-pdf/renderer");
       const { SizingPdfDocument } = await import("@/lib/export/pdf");
       // Cast: our doc components extend Document; pdf() types are narrower than runtime allows
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const blob = await (pdf as any)(React.createElement(SizingPdfDocument, { project: p, bom: freshBom })).toBlob();
+      const blob = await (pdf as any)(React.createElement(SizingPdfDocument, { model: freshModel })).toBlob();
       downloadBlob(blob, buildExportFilename(p.name, "proposal", "pdf"));
     } catch (err) {
       console.error("[proposal-pdf]", err);
@@ -103,8 +94,8 @@ export default function ExportPage() {
     const p = useProjectStore.getState().activeProject;
     const cat = getCatalogSnapshotSync();
     if (!p || !cat) return;
-    const report = extractBuildReport(p, cat);
-    if (!report) {
+    const report = extractReportModel(p, cat);
+    if (!report.sized) {
       toast.error("Complete Discovery (model params + concurrent users) first.");
       return;
     }
@@ -157,7 +148,7 @@ export default function ExportPage() {
     const p = useProjectStore.getState().activeProject;
     const cat = getCatalogSnapshotSync();
     if (!p || !cat) return;
-    const freshBom = buildBomExport(p, cat);
+    const freshBom = toBomExport(extractReportModel(p, cat));
     const json = JSON.stringify(freshBom, null, 2);
     const blob = new Blob([json], { type: "application/json" });
     downloadBlob(blob, buildExportFilename(p.name, "bom", "json"));
@@ -314,7 +305,7 @@ export default function ExportPage() {
         <CardHeader>
           <CardTitle className="text-base">Bill of Materials</CardTitle>
           <CardDescription>
-            {(bom?.items.length ?? 0)} items — edit unit prices or swap items per row. All exports reflect your changes.
+            {(model?.bom.length ?? 0)} items — edit unit prices or swap items per row. All exports reflect your changes.
             {hasOverrides && (
               <span className="ml-2 text-[var(--accent-primary)] text-xs">(includes overrides)</span>
             )}
@@ -336,15 +327,15 @@ export default function ExportPage() {
               </button>
             </div>
           )}
-          {!bom || bom.items.length === 0 ? (
+          {!model?.sized ? (
             <p className="text-sm text-[var(--text-secondary)]">
               {!catalog ? "Loading catalog…" : "Complete Discovery to generate the bill of materials."}
             </p>
           ) : (
             <BomTable
-              bom={bom}
+              rows={model.bom}
               bomOverrides={bomOverrides}
-              currentGpuId={currentGpuId}
+              currentGpuId={model.hardware.gpuId}
               onSetOverride={setBomOverride}
               onClearOverride={clearBomOverride}
             />

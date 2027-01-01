@@ -1,7 +1,6 @@
 import {
   QUICK_SIZING_SYSTEM,
   buildQuickSizingPrompt,
-  PROMPT_VERSION as _PROMPT_VERSION,
 } from "@/lib/llm/prompts/quick-sizing";
 
 export type LatencySensitivity = "realtime" | "responsive" | "batch" | "none";
@@ -99,7 +98,7 @@ export async function recommendWithLlm(input: QuickSizingInput, models: ModelEnt
   if (input.knownModelId) return recommend(input, models);
 
   try {
-    const { llmComplete, LlmFeatureUnassignedError } = await import("@/lib/llm/client");
+    const { llmComplete } = await import("@/lib/llm/client");
 
     const catalog = models.map(({ id, name, params_b, architecture }) => ({
       id, name, params_b, architecture,

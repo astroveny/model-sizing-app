@@ -10,6 +10,17 @@ import { AddModelDialog } from "@/components/settings/AddModelDialog";
 import type { ConfiguredModelDTO } from "@/lib/settings/models";
 import type { LlmFeatureId } from "@/lib/settings/feature-ids";
 
+async function loadSettings() {
+  const [modelsRes, routingRes] = await Promise.all([
+    fetch("/api/settings/models"),
+    fetch("/api/settings/routing"),
+  ]);
+  return {
+    models: await modelsRes.json() as ConfiguredModelDTO[],
+    routing: await routingRes.json() as Record<LlmFeatureId, string | null>,
+  };
+}
+
 export default function SettingsPage() {
   const [models, setModels] = useState<ConfiguredModelDTO[]>([]);
   const [routing, setRouting] = useState<Record<LlmFeatureId, string | null>>({
@@ -23,14 +34,10 @@ export default function SettingsPage() {
   });
   const [addOpen, setAddOpen] = useState(false);
 
-  const refresh = useCallback(async () => {
-    const [modelsRes, routingRes] = await Promise.all([
-      fetch("/api/settings/models"),
-      fetch("/api/settings/routing"),
-    ]);
-    setModels(await modelsRes.json() as ConfiguredModelDTO[]);
-    setRouting(await routingRes.json() as Record<LlmFeatureId, string | null>);
-  }, []);
+  const refresh = useCallback(() => loadSettings().then((d) => {
+    setModels(d.models);
+    setRouting(d.routing);
+  }), []);
 
   useEffect(() => { refresh(); }, [refresh]);
 

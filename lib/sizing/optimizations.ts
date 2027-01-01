@@ -28,7 +28,7 @@ export function applyOptimizations(
   prefill: PrefillResult,
   decode: DecodeResult
 ): OptimizationsResult {
-  let adjustedKvCacheTotalGb = memory.kvCacheTotalGb;
+  const adjustedKvCacheTotalGb = memory.kvCacheTotalGb;
   let adjustedTtftMs = prefill.ttftMs;
   let adjustedItlMs = decode.itlMs;
   let adjustedDecodeTokensPerSecPerReplica = decode.decodeTokensPerSecPerReplica;

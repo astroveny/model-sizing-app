@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteProjectAction } from "@/lib/actions/projects";
 import { Button } from "@/components/ui/button";

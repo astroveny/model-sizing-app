@@ -1,23 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useBrowserStorage } from "@/lib/hooks/useBrowserStorage";
 import Link from "next/link";
 import { X, BookOpen } from "lucide-react";
 
 const STORAGE_KEY = "ml-sizer:onboarded";
 
 export function OnboardingBanner() {
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    if (!localStorage.getItem(STORAGE_KEY)) {
-      setVisible(true);
-    }
-  }, []);
+  // Hidden during SSR/hydration (undefined); shown only once we know the key is unset.
+  const [onboarded, setOnboarded] = useBrowserStorage("local", STORAGE_KEY);
+  const visible = onboarded === null || onboarded === "";
 
   function dismiss() {
-    localStorage.setItem(STORAGE_KEY, "1");
-    setVisible(false);
+    setOnboarded("1");
   }
 
   if (!visible) return null;

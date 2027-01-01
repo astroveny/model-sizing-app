@@ -1,0 +1,137 @@
+# Changelog
+
+All notable changes to this project will be documented here. Follow [Keep a Changelog](https://keepachangelog.com/) conventions.
+
+## [Unreleased]
+
+### Added
+- PRD, README, docs/, PHASE_PLAN.md
+- Project skeleton
+- P0.1–P0.3: Next.js + core deps + shadcn/ui bootstrap
+- P0.4–P0.5: folder structure, Drizzle + SQLite schema and client
+- P0.6–P0.7: Zustand store skeleton + project persistence (CRUD + autosave)
+- P0.8: project list, "New Project" flow, project detail shell with tab bar
+- P0.8b: light/dark/system theme toggle (next-themes)
+- P0.9: multi-stage Dockerfile (node:20-slim, standalone output)
+- P0.10: docker-compose.yml with volume mounts and health check
+- P0.11: .env.example with all LLM provider vars and DATABASE_PATH
+- P0.12: .gitignore covering node_modules, .next, DB files, uploads, secrets; fixed .env.example negation ordering so it is tracked by git
+- P0.13: smoke test passed — docker compose up, create project, restart, project persists
+- P1.1: full DiscoveryState Zod schemas + validateDiscoveryRequired() gate
+- P1.2: ExplainBox component with Explain/Example tabs, Ask Claude placeholder, missing-entry fallback
+- P1.3: Discovery page with 5 underline-style tabs (Workload/Hardware/Infra/Model Platform/Application)
+- P1.4–P1.8: all five Discovery forms wired to Zustand store with sticky ExplainBox sidebar
+- P1.9: 48 ExplainBox entries across 5 JSON files covering every Discovery field
+- P1.10: discovery progress bar (15-field tracking) + Build gate with missing-field list
+- P1.11: Ask Claude button deferred to P6.1 (alert placeholder)
+- P1.12: sample fixture at tests/fixtures/sample-projects.json; production build passes
+- P2.1–P2.15: full sizing engine (memory, prefill, decode, sharding, optimizations, patterns, capacity, notes); 22-test suite green; vitest config with @/* alias
+- P3.1–P3.14: Build page with HardwarePanel, InfraPanel, ModelPlatformPanel, ApplicationPanel, SummaryTotals, VendorComparison, EngineNotes, RackLayout SVG, ArchitectureDiagram SVG; override mechanism; .gitignore fix for components/build/
+- P4.1–P4.13: RFI section with LLM provider abstraction (Anthropic + OpenAI-compatible), retry/backoff, RFP paste+upload, extraction prompt, RequirementsList with Apply actions, QualificationPanel, DraftResponse; Claude 4 temperature deprecation fix
+- P5.1–P5.7: Export section — JSON BoM schema + route, PDF (react-pdf/renderer), DOCX (docx library), export API routes, export page with PDF preview (dynamic PDFViewer) and BoM summary table; typecheck clean
+- P6.1: "Ask Claude" in ExplainBox — LLM call with project context, result persisted to explainOverrides, AI badge + Reset button
+- P6.2: "Why this choice?" ExplainSizingButton on Hardware and Model Platform panels; explain-sizing prompt
+- P6.3: Improved ArchitectureDiagram — color-bar layers, data-flow arrows with labels, 3 detail rows per layer
+- P6.4: Improved RackLayout — unit number column, per-rack stats, power labels, free-space indicator
+- P6.5: Loading spinners on all LLM interactions (ExplainBox, ExplainSizingButton, RFI components)
+- P6.6: Sonner toasts installed + Toaster in root layout; inline error messages on all LLM call sites
+- P6.7: Improved empty state on project list (icon + CTA)
+- P6.8: README updated for Ask Claude and Why this choice features; docs/demo-script.md authored
+- P6.9: lib/db/audit.ts with writeAudit(); wired into /api/llm, /api/export/pdf, /api/export/docx
+- P6.10: docs/demo-script.md — 15-minute demo walkthrough for team onboarding
+- P7.1: Design System tokens added to globals.css (light + dark, --bg-*, --text-*, --border-*, --accent-*, --success/warning/danger)
+- P7.2: ThemeProvider component; root layout wraps children with it; no flash-of-wrong-theme
+- P7.3: Inter (body) + JetBrains Mono (code) fonts via next/font; CSS variable wiring
+- P7.4–P7.7: Sidebar component — expanded (240px) / collapsed (60px), localStorage persistence, SidebarHeader with collapse toggle, SidebarNavItem with active state + tooltips, SidebarThemeToggle moon/sun flip (resolvedTheme)
+- P7.8: Root layout rewritten — flex h-full with Sidebar + main content area; Breadcrumbs slot
+- P7.9: Breadcrumbs component — "All Projects / <name> / Section" on project pages
+- P7.10: Landing/Projects page rebuilt — Projects header, ProjectCard with relative date + pattern pill + delete icon
+- P7.11: ProjectsSearchFilter — debounced text search, date-range Select, "Clear filters", URL state via useSearchParams
+- P7.12: DeleteProjectDialog — server action + useTransition + router.refresh(); destructive confirm
+- P7.13: EmptyState shared component; ProjectsList uses it for both "no projects" and "filter empty" variants
+- P7.14: Project layout simplified — top-tab TabBar removed; section navigation via sidebar only
+- P7.15: SavedIndicator component; useAutosave now returns {status, savedAt}; shows "Saving…" → "Saved · Xs ago" in Discovery progress bar
+- P7.16: Audit confirmed no explicit Save buttons in Discovery; nothing to remove
+- P7.17: /onboarding page — hero, four phase sections (Discovery/RFI/Build/Export) with icons + screenshot placeholders + "Go to Projects" CTA; OnboardingSection component
+- P7.18: OnboardingBanner — shown on empty project list when ml-sizer:onboarded not set; dismiss writes key to localStorage
+- P7.19: Design System token audit across 18 Phase 1–6 components — all text-muted-foreground, text-foreground, bg-muted, bg-card, border-border, dark:* variants, and status colors replaced with --text-muted/primary/secondary, --bg-subtle/surface, --border-default, --success/warning/danger
+- P7.20: Phase 7 smoke test — production build clean; all routes render (/onboarding static); sidebar navigation verified; TabBar.tsx orphaned but harmless
+- P8.1–P8.2: Interconnect preference bug — failing test added; sharding.ts fixed to read networkingPreference from SizingInput; engine note emitted when user choice may be undersized; SizingInput and ShardingResult types updated; useBuildDerived threads preference through
+- P8.3–P8.4: RFP JSON truncation bug — failing test added; safeJsonParse utility (lib/llm/json.ts) with auto-repair strategy; maxTokens raised to 8000 in extract-rfp, RfpPaster, RfpUploader; safeJsonParse wired into both RFP components
+- P8.5–P8.6: RFP file upload bug — root causes diagnosed (empty MIME type + generic errors); app/api/upload/route.ts rewritten with extension-based MIME fallback, magic-byte PDF detection, and actionable error messages (encrypted PDF, scanned PDF, binary data, empty file)
+- P8.7: lib/upload/extract.ts extraction utility factored out; upload route deduped to import from it; tests/upload/extract.test.ts — 14 tests covering resolveType, looksLikePdf, and extractTextFromBuffer edge cases; all pass
+- P8.8: pricing_source field added to all 9 GPU entries (vendor-estimate) and all 7 server entries (vendor-estimate or indicative) in data/gpus.json and data/servers.json
+- P8.9: Amber pricing disclaimer banner added to BoM Summary tab on Export page; dismissible per session via sessionStorage
+- P8.10: Per-row unit price override inputs added to BoM table; overrides stored in build.overrides["bom:price:<name>"]; overridden rows highlighted in accent color with reset button; total CapEx recalculates live
+- P8.11: Phase 8 smoke test — typecheck clean; 42/42 tests passing (4 test files: sizing ×2, llm/json, upload/extract); all three bugs confirmed fixed via test coverage; BoM disclaimer and price overrides verified via code review. Date: 2026-04-22
+- P9.1: lib/export/build-report-spec.ts — BuildReport type with sub-types for all 8 sections + BUILD_REPORT_FIXTURE (Llama-70B Acme example)
+- P9.2: lib/export/build-report-extract.ts — pure (Project) → BuildReport | null extractor; threads BoM price overrides, assumptions with source tags, engine notes; 14 tests in tests/export/build-report-extract.test.ts
+- P9.3: lib/export/build-report-md.ts — GitHub-flavored Markdown renderer; YAML frontmatter, TOC with anchors, GFM tables for all sections, pricing disclaimer, override asterisks; 13 tests in tests/export/build-report-md.test.ts
+- P9.4: lib/export/build-report-pdf.tsx — BuildReportPdfDocument (5 pages: cover, summary+hardware+MP, infra+app+notes, BoM, assumptions+disclaimers); alternating-row tables, pricing warning box, override markers
+- P9.5: app/api/export/build-report-pdf/route.ts + build-report-md/route.ts — server-side render routes; 422 on incomplete Discovery; audit log wired; AuditEvent union extended
+- P9.6: Export page sectioned into "Customer Deliverables" (PDF/DOCX/BoM) and "Internal Reports" (Build Report PDF/MD); outline-button style for internal reports
+- P9.7: lib/export/filename.ts — slugifyName + buildExportFilename utility; all 5 routes + Export page buttons use canonical pattern <slug>-<type>-<YYYY-MM-DD>.<ext>; 9 tests in tests/export/filename.test.ts
+- P9.8: Phase 9 smoke test — typecheck clean; 78/78 tests passing (7 test files); Build Report PDF/MD content verified to match via shared fixture. Date: 2026-04-22
+- PRD v0.4a + PHASE_PLAN v0.4a applied: §13.9 accessible text rules, §6.6 Quick Sizing, §6.1.x/y field classification, §6.2.x Apply flow, §6.0 sidebar reorder; Phase 8 extension (P8.12–P8.19) and Phase 11 appended to PHASE_PLAN
+- P8.12: suppressHydrationWarning added to <body> in app/layout.tsx
+- P8.13: pdfjs-dist confirmed absent; pdf-parse already in use (resolved in P8.5/P8.6)
+- P8.14: export const runtime = "nodejs" added to all 5 export routes + /api/llm + /api/upload; try/catch already present
+- P8.15: Build Report extractor rewritten to derive all panel data from computeSizing() + discovery state — build.final (never populated by UI) is no longer read
+- P8.16: Node Pool table removed from Build Report MD and PDF; TODO marker left at removal sites
+- P8.17: engineNotes fixed — extractor now always uses sizing.notes (was short-circuited by empty build.notes array via ?? operator)
+- P8.18: RFI Apply race condition fixed — RequirementsList now calls saveProjectAction immediately after updateField so navigation can't lose the applied value before autosave fires; integration test in tests/rfi/apply.test.ts
+- P8.19: Confirmed no auto-apply — RfpPaster and RfpUploader write only to rfi.* store paths, never to discovery.*
+- 85/85 tests passing (8 test files). Date: 2026-04-22
+- P11.1: text-[var(--text-muted)] → text-[var(--text-secondary)] global audit; axe AA pass
+- P11.2: Sidebar reordered — theme toggle pos 2, New Project pos 3, Quick Sizing pos 4, All Projects pos 5, How it works pos 6, Settings pos 7; /settings stub page
+- P11.3: SidebarHeader logo + title wrapped in <Link href="/"> with aria-label="Home" on collapsed icon
+- P11.4: lib/discovery/defaults.ts (DISCOVERY_DEFAULTS ~50 entries) + lib/discovery/field-meta.ts (FIELD_META classification)
+- P11.5: Red * required markers + "Optional" muted helper text on all 5 Discovery form components
+- P11.6: SkippableField wrapper component; all skippable fields wrapped with "Use default: X" toggle; _skipped array in DiscoveryState
+- P11.7: validateDiscoveryRequired accepts skipped[] arg; substitutes defaults before Zod schema check; tests updated
+- P11.8: DiscoveryProgressBanner — red/amber/green states; replaces old inline progress bar on Discovery page
+- P11.9: ReviewDefaultsModal — Dialog listing all skipped fields with defaults and Override button per field
+- P11.10: Build gate updated to use revised validateDiscoveryRequired with _skipped passthrough
+- P11.11: Quick Sizing nav wiring complete; empty-state landing page shows Quick Sizing CTA
+- P11.12: app/quick-sizing/page.tsx — 5-step form (use-case, scale, latency, deployment, recommend)
+- P11.13: lib/quick-sizing/recommender.ts — rule-based candidate recommender (4 scale bands, 3 candidates)
+- P11.14: Quick Sizing apply flow — createProject(_source='quick-sizing'), defaults applied, _skipped set, navigate to Discovery
+- P11.15: LLM-assist hook point in recommender.ts (TODO v0.4b); rule-based path active
+- P11.16: QuickSizingBanner component — shows on Discovery when _source=quick-sizing; dismissible per project via sessionStorage
+- P11.17: RFI Apply polish — ApplyStatus pills (Unapplied/Applied/Conflict), Apply All Unapplied bulk button, AlertDialog conflict resolution (Current vs From RFP)
+- P11.18: Phase 11 smoke test — 2026-04-23. All Quick Sizing, New Project, Nav/theme paths pass. Three bugs found and fixed: (1) targetLatencyP95Ms incorrectly in DiscoveryRequiredSchema as required — removed; (2) RFI page 404 due to broken optional chaining activeProject?.rfi.extracted (throws during SSR) — fixed to activeProject?.rfi?.extracted?.requirements; (3) ReviewDefaultsModal getSnapshot infinite loop from ?? [] creating new array each render — fixed with stable EMPTY_SKIPPED constant. "Optional" label omitted from fields by design. RFI section tests deferred (LLM dependency). 85/85 tests passing.
+- P10.1–P10.2: (already shipped) DB schema for configured_models + settings_kv; AES-256-GCM encryption utility with auto-generated key bootstrap
+- P10.17: Phase 10 smoke test — 2026-04-23. API-level: backward-compat migration auto-created Default model with all 6 features; testModel() → ok; feature-routed LLM call returns response; clear-assignments → all null; unassigned feature → 503 FEATURE_UNASSIGNED; re-assign all → all assigned; delete model → all features null. All checks pass.
+- P10.3–P10.16: LLM Settings page fully implemented — ConfiguredModel CRUD (lib/settings/models.ts), feature routing with exclusive assignment (lib/settings/routing.ts), getLlmProviderForFeature wiring in factory, /api/llm accepts feature param with 503 FEATURE_UNASSIGNED on unrouted calls, all LLM call sites migrated to pass feature ID (explain-field, explain-sizing, rfp-extract, rfi-draft-response, quick-sizing-assist), backward-compat migration on boot (env → configured_models), Settings page (app/settings/page.tsx) with ModelRow (expandable, editable, test connection, clear assignments, delete), AddModelDialog, FeatureRoutingSummary table; Quick Sizing LLM-assist activated (recommendWithLlm calls feature quick-sizing-assist, falls back to rule-based); lib/settings/feature-ids.ts extracted to avoid server module pollution in client bundles; Drizzle migration 0001 generated and applied for new tables. Build passes. Date: 2026-04-23
+- P12.1: discovery.hardware.preferredServer added to store types, Zod schema, and field-meta (optional)
+- P12.2: Server selector dropdown in HardwareForm — filters by preferredVendor + supported_gpu_ids; "__auto__" sentinel for no-preference; zero-match warning; ExplainBox entry added
+- P12.3: resolveServer(gpuId, preferredServerId?) in lib/sizing/catalog.ts — returns {server, incompatibilityNote}; capacity.ts, bom.ts, index.ts, and build-report-extract.ts all use it; incompatible selection emits engine note; useBuildDerived threads preferredServerId through
+- P12.4: build.bomOverrides: Record<string, Partial<BomItem>> added to store; setBomOverride/clearBomOverride actions; SQLite autosave includes bomOverrides
+- P12.5–P12.7: BomTable component (components/export/BomTable.tsx) — editable unit price input (onBlur), server swap dropdown (filtered by currentGpuId), GPU swap dropdown, reset button per overridden row, overridden rows highlighted; export/page.tsx wired to new store actions
+- P12.8: All 5 export paths reflect bomOverrides — build-bom-export.ts applies patches before rendering; build-report-extract.ts reads bomOverrides (+ legacy bom:price:* backward compat); BomExport type gains hasOverrides flag; Proposal PDF + DOCX show "Prices/items overridden from catalog" note when hasOverrides; Build Report PDF/MD already handled. TypeScript clean. 85/85 tests passing. Date: 2026-04-23
+- P12.9: Smoke test + export fixes — (1) Proposal PDF and Build Report PDF now generated client-side via @react-pdf/renderer pdf().toBlob() (server-side renderToBuffer was crashing silently in dev); (2) JSON BoM generated client-side from live Zustand state (no DB roundtrip = always fresh); (3) DOCX and Build Report MD force-save via saveProjectAction() before hitting API route to eliminate autosave race condition; (4) PDF Preview tab removed from Export page — download buttons only; (5) BomTable price input now uses key={unitPriceUsd} to force remount after override, fixing stale defaultValue display; (6) Reset button moved below price input with "Reset" label for visibility; phase_plan_5.md P12.9 smoke test steps corrected (Dell XE9680 only supports H100/A100 — incompatibility test uses sequence: set H100+Dell, then change GPU to MI300X). Date: 2026-04-25
+- P13.1–P13.19: Phase 13 — dynamic DB-backed catalogs. Drizzle schema migration (servers, gpus, llm_models, workload_references tables with origin tracking and append-only seed merge); seed file loader reading from JSON files at boot; catalog read API + in-process caching with 60s TTL; CatalogSnapshot interface decoupling sizing engine from DB (enables isomorphic test fixtures); catalog write API (create/update/deprecate/delete/resetToSeed for all four entities, origin transition seed→seed-edited); Settings → Catalogs index page with live counts; admin pages for Servers, GPUs, LLM Models, Workload References (table + add/edit dialog, deprecate, delete, reset-to-seed); catalog-extract LLM feature for URL-assisted entry (fetch spec page, LLM extracts fields, pre-fills dialog — Server, GPU, LLM Model only; Workload References manual-only); WorkloadReferences component at top of WorkloadForm (link-buttons, new-tab, hidden when empty); ExplainBox maximize button opens shadcn Dialog with same Explain+Example+Ask AI content (same call path, no separate routing); SidebarVersion component in sidebar footer showing v{version} with tooltip (build SHA + date from NEXT_PUBLIC env vars, "dev" label when absent). 127/127 tests passing. TypeScript clean throughout. Date: 2026-04-27
+- P13.19: smoke test passed on a fresh DB (2026-11-15). Steps 1, 2, 5, 6, 7, 9 pass; step 3 (maximize modal, tabs, Esc) and step 4 (manual add, origin=user) pass for the non-LLM parts. Not verified: Ask AI inside the modal and Extract from URL (no LLM model configured), and the build SHA in the sidebar (needs a built container; dev shows `v0.1.0 (dev)`). Findings logged as F1–F4 in `repo-vault/open-items.md` (no un-deprecate, single GPU config still needs a default, lowercase vendor on user rows, Edge Runtime warning from instrumentation.ts). Also confirmed open item A1: KV cache double-counted across replicas (Llama-70B FP16, 1,000 users → 2,736 H100s); fix planned as P14.6. Typecheck clean, 127/127 tests passing.
+- P14.1: applied PRD v0.6 addendum to `repo-vault/explanation/PRD.md` (2026-11-16): two app phases, AI-platform taxonomy, validation catalog, integration graph, bench-LLM / lm-eval / Kong integration, performance profiles, inverse path, KV-per-replica correction, unified ReportModel, LLM default + override; §9 → Phases 14–22; §10 tree updated for `repo-vault/`; §12.1 Q3/Q5 closed; header now v0.6.
+- P14.2: repo hygiene (2026-11-16 → 2026-11-22). `.gitattributes` (eol=lf) + README renormalised; deleted 9 stale `.TODO` markers, `components/TabBar.tsx`, `STRUCTURE.md`; renamed package; refreshed README model id / Node version; archived phase plans 1–4 to `phase_plan/archive/`; closed open-items B3–B5, C5–C8. Typecheck clean, 127/127 tests passing. Lint red (25 older errors) → new step P14.2b.
+- P14.2b: lint clean-up (2026-11-23). 0 errors / 0 warnings. `require()` → static imports (`lib/llm/factory.ts`, `lib/db/client.ts`); new `useMounted` and `useBrowserStorage` hooks (storage access wrapped in try/catch, closes C4 follow-up); Settings pages, catalog dialogs and `useAutosave` no longer set state synchronously in effects; autosave no longer saves on project load; unused code removed; INT4 prefill uses its own MFU constant (same value). Typecheck clean, 127/127 tests passing. Found F5 (autosave runs twice per edit).
+- Renamed `vault/` → `repo-vault/` (2026-12-06) so the docs folder is not confused with HashiCorp Vault (a product in the AI-platform stack catalog). Path references updated in CLAUDE.md, README, phase plans, PRD, CHANGELOG and decision records; no content changes.
+- P14.3: removed dead catalog JSON (2026-12-06). Deleted `data/gpus.json`, `data/servers.json`, `data/models.json` (no code read them). README "Extending the tool", `docs/adding-a-gpu.md` and PRD §10 now point to Settings → Catalogs or `data/seed/*.seed.json`, with insert-only seeding and Docker rebuild notes. Guide also corrected: no `fp32_tflops`, only `flash-attention-3` affects sizing, throughput keyed by size bucket. Fresh-DB boot: 9 GPUs / 7 servers / 12 models. Closes open-items B1.
+- P14.3b: `1t` throughput bucket for models above 500B, up to 1.2T and beyond (2026-12-06). Before, every model > 200B used `405b` lookup data at "high" confidence. Output change: DeepSeek-V3 (671B) now uses the analytical decode estimate. 11 new tests; 138/138 passing. MoE active-parameter bucketing logged as open-items A6.
+- P14.4: moved `lib/sizing/server-catalog.ts` to `lib/catalogs/server-catalog.ts` (2026-12-06) so the sizing engine has no DB I/O; 5 export routes updated. Typecheck and lint clean, 138/138 tests passing. Closes open-items B6.
+- P14.5: engine tests and snapshot baseline (2026-12-06). Unit tests for memory, prefill, decode, capacity and the LLM provider layer; snapshot of `computeSizing` over 4 fixtures (added: Llama-70B × 1,000 users, DeepSeek-V3 671B, 1.2T MoE). Pre-P14.6 baseline: Llama-70B FP16 × 1,000 users on H100 → 2,880 GPUs (48 per replica, 60 replicas). `toSizingInput` moved to `lib/sizing/input.ts` (no behaviour change). 184/184 tests passing. Closes A5; new A7 (exports map inputs differently from the Build page → P14.8).
+- P14.6: KV cache sized per replica, at average context (2026-12-12; owner-approved proposal `2026-12-06-proposal-p14.6-kv-per-replica.md`). `MAX_BATCH_PER_REPLICA = 32` (same batch decode uses); KV per replica = max(batch × KV at avg input + output tokens, one max-context sequence); replicas = max(throughput, ceil(users / 32)) × burst × pattern. `docs/sizing-math.md` §2.2, §2.3, §4.4, §6.2, §8.1, §9 updated. **Output change** (snapshot diff reviewed): Llama-70B FP16 × 50 users (H100) 16 → 16 GPUs (KV 134 → 8.05 GB; unchanged); Llama-70B FP16 × 1,000 users (H100) **2,880 → 256 GPUs** (TP 8 × PP 6 × 60 replicas → TP 4 × 64 replicas); DeepSeek-V3 FP8 (H200) 512 → 256 (PP 2 → 1, 32 replicas); 1.2T MoE FP8 (B200) 288 → 144 (PP 2 → 1, 18 replicas). Build page "KV cache / replica" now shows sequences × avg-context KV; build report "Max batch size" shows the batch per replica. TTFT on the 1,000-user fixture rises 20 → 40 ms (TP 8 → 4). 191/191 tests passing. Closes open-items A1, A2.
+- P14.6b: attention-aware KV cache (2026-12-15; owner-approved proposal `2026-12-12-proposal-p14.6b-attention-aware-kv.md`). New `llm_models` columns `attention_type` (gqa | mla), `kv_lora_rank`, `qk_rope_head_dim`, `full_attention_layers`, `sliding_window` (migration `0003` also fills unedited seed rows); seed: DeepSeek-V3 MLA 512 + 64, Gemma 2 9B / 27B 21 / 23 full layers + 4,096 window. KV per sequence by layout (MLA, sliding window, hybrid) in memory and analytical decode; MLA-under-TP per-GPU fit check raises PP and adds a note. Settings form "Attention (KV cache)" section; extraction prompt 1.2.0; all three input mappers share `attentionLayout()`. `docs/sizing-math.md` §2.2, §4.2, §5.5; PRD v0.6.1 (§5.2, §8.6). **Output change:** DeepSeek-V3 and 1.2T MoE fixtures KV 4.09 → 2.30 GB per replica, GPU counts unchanged; GQA fixtures unchanged. 207/207 tests passing. Closes open-items A8; new A10 (decode ITL vs per-replica throughput).
+- P14.6d: decode ITL and throughput per replica fixed (2026-12-20; owner-approved proposal `2026-12-20-proposal-a10-decode-itl-throughput.md`; closes A10). Lookup path: ITL = table batch / tps (was 1 / tps, batch× too low). Analytical path: TP applied once, TP/PP overhead, ITL × batch^0.26, throughput = batch / ITL. PP overhead floored at 0.2. Snapshot: Llama-70B ITL 1.2 → 37.2 ms, GPUs unchanged; DeepSeek-V3 256 → 208 GPUs, 1.2T MoE 144 → 112; both MoE fixtures now warn that they exceed the 10 s target (batch is not traded for latency: new item A11).
+- P14.6c: import model architecture from Hugging Face `config.json` (2026-12-20; closes A9). Settings → Catalogs → LLM Models → "Import from Hugging Face" fills the form without an LLM; optional `HF_TOKEN` in `.env` for gated models. Projects match catalog models by name first, then by size; a borrowed architecture adds a "KV estimated: model not in catalog" warning to the Build page and build reports. Build page, report and BoM share the matching, so export numbers can change where they used to borrow a model of the other architecture (part of A7).
+- P14.6e: `DATABASE_PATH` now selects the SQLite file, for the app and for `drizzle-kit` (2026-12-30; closes A12). Relative paths start at the working directory; unset or blank keeps `data/ml-sizer.db`. **Check before upgrading:** an install whose `.env` already points elsewhere will now open that file instead of `data/ml-sizer.db`. Verified on scratch databases (migrate, dev server, build) with the real one unchanged; 251/251 tests passing.
+- P14.7: `Finding` / `Rule` / `TierStatus` types in `lib/stack/types.ts` (2026-12-30). The sizing engine returns `findings`; the text `notes` used by the exports are derived from them, unchanged. The Build page notes panel renders findings and looks the same. 257/257 tests passing.
+- P14.8: one `ReportModel` behind all five exports (2026-12-30; closes A7). `lib/export/report-model.ts` replaces `build-bom-export.ts` and `build-report-extract.ts` and sizes with the Build page's mapper. **Output changes** (old vs new compared over 23 cases, 19 identical): Proposal PDF, DOCX and JSON BoM now use the preferred server (e.g. DGX H100: $1,080,000 → $1,180,000, as the build report already said) and old-style `bom:price:` overrides; an empty-string GPU with AMD as vendor now gives MI300X everywhere. Also fixed on the Export page: a swapped item keeps its "overridden" tag and Reset, and a price edit after a swap reaches the exports. New A13 (stale overridden totals). 268/268 tests passing.
+- A13 fix: overridden BoM totals follow the quantity (2027-01-01). Total is always unit price × current quantity, in the Export page and all five exports; a total stored in an older override is ignored. **Output change:** projects whose quantity changed after a price edit or swap now show a different line total and CapEx. 269/269 tests passing.
+
+### Changed
+- app/project/[id]/layout.tsx: removed header breadcrumb and TabBar; layout is now ProjectHydrator + children
+- app/globals.css: Design System token blocks added; --font-mono fixed
+
+### Fixed
+- .gitignore: moved `!.env.example` after `**/*.env*` so the negation takes effect

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildBomExport } from "@/lib/export/build-bom-export";
+import { extractReportModel, toBomExport } from "@/lib/export/report-model";
 import { defaultProject } from "@/lib/store";
 import type { Project } from "@/lib/store";
 import type { CatalogSnapshot } from "@/lib/sizing/catalog";
@@ -32,6 +32,8 @@ const TEST_CATALOG: CatalogSnapshot = {
   resolveServer: (gpuId) => ({ server: gpuId === "h100-sxm" ? DGX_H100 : undefined, incompatibilityNote: null }),
   modelCatalog: [LLAMA_70B],
 };
+
+const buildBomExport = (p: Project, c: CatalogSnapshot) => toBomExport(extractReportModel(p, c));
 
 function makeProject70B(): Project {
   const p = defaultProject("test-id", "Test Project");

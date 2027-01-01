@@ -141,6 +141,12 @@ export const llmModels = sqliteTable("llm_models", {
   hiddenSize: integer("hidden_size"),
   numKvHeads: integer("num_kv_heads"),
   headDim: integer("head_dim"),
+  // P14.6b — attention-aware KV (docs/sizing-math.md §2.2). All optional; empty = GQA, all layers full attention.
+  attentionType: text("attention_type"),            // "gqa" | "mla"
+  kvLoraRank: integer("kv_lora_rank"),              // MLA latent size
+  qkRopeHeadDim: integer("qk_rope_head_dim"),       // MLA decoupled RoPE key size
+  fullAttentionLayers: integer("full_attention_layers"),
+  slidingWindow: integer("sliding_window"),         // tokens held by the other layers; empty = none
   contextLengthMax: integer("context_length_max"),
   quantizationsSupportedJson: text("quantizations_supported_json"),
   releaseDate: text("release_date"),

@@ -3,13 +3,16 @@
 
 import type { SizingInput, ShardingResult, OptimizationsResult, PatternResult, CapacityResult } from "./types";
 import type { CatalogSnapshot } from "./catalog";
+import { batchPerReplica } from "./memory";
 
 /**
  * Number of replicas required to meet end-to-end throughput target.
  *
  * Required output token throughput = concurrentUsers × avgOutputTokens / targetEndToEndSec
- * Replicas = ceil(required_tps / tpsPerReplica) × burstMultiplier
- * Ref: docs/sizing-math.md §6.1
+ * Base replicas = max(ceil(required_tps / tpsPerReplica),        // throughput
+ *                     ceil(concurrentUsers / batchPerReplica))   // every user needs a batch slot
+ * Replicas = ceil(base × burstMultiplier × patternOverhead)
+ * Ref: docs/sizing-math.md §6.1, §6.2
  */
 export function computeCapacity(
   input: SizingInput,
@@ -25,7 +28,9 @@ export function computeCapacity(
     (input.concurrentUsers * input.avgOutputTokens) / targetEndToEndSec;
 
   const tpsPerReplica = optimizations.adjustedDecodeTokensPerSecPerReplica;
-  const baseReplicas = tpsPerReplica > 0 ? Math.ceil(requiredTps / tpsPerReplica) : 1;
+  const throughputReplicas = tpsPerReplica > 0 ? Math.ceil(requiredTps / tpsPerReplica) : 1;
+  const concurrencyReplicas = Math.ceil(input.concurrentUsers / batchPerReplica(input.concurrentUsers));
+  const baseReplicas = Math.max(throughputReplicas, concurrencyReplicas);
 
   // Apply burst multiplier and pattern overhead
   const replicas = Math.max(

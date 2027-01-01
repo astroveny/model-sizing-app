@@ -5,15 +5,10 @@ import {
   TextRun, HeadingLevel, AlignmentType, WidthType, BorderStyle,
   ShadingType,
 } from "docx";
-import type { BomExport } from "./bom-schema";
-import type { Project } from "@/lib/store";
+import type { ReportModel } from "./build-report-spec";
 
 function heading1(text: string): Paragraph {
   return new Paragraph({ text, heading: HeadingLevel.HEADING_1, spacing: { before: 400, after: 200 } });
-}
-
-function heading2(text: string): Paragraph {
-  return new Paragraph({ text, heading: HeadingLevel.HEADING_2, spacing: { before: 300, after: 150 } });
 }
 
 function para(text: string, bold = false): Paragraph {
@@ -33,7 +28,7 @@ function kvPara(label: string, value: string): Paragraph {
   });
 }
 
-function bomTable(items: BomExport["items"]): Table {
+function bomTable(items: ReportModel["bom"]): Table {
   const headers = ["Item", "Category", "Qty", "Unit Price (USD)", "Total (USD)"];
   const headerRow = new TableRow({
     children: headers.map((h) =>
@@ -71,9 +66,9 @@ function bomTable(items: BomExport["items"]): Table {
   });
 }
 
-export async function buildDocx(project: Project, bom: BomExport): Promise<Buffer> {
-  const s = bom.sizing;
-  const now = new Date(bom.generatedAt).toLocaleDateString("en-US", { dateStyle: "long" });
+export async function buildDocx(model: ReportModel): Promise<Buffer> {
+  const { project, workload: w } = model;
+  const now = new Date(model.generatedAt).toLocaleDateString("en-US", { dateStyle: "long" });
 
   const doc = new Document({
     title: `${project.name} — ML Sizing Report`,
@@ -101,35 +96,35 @@ export async function buildDocx(project: Project, bom: BomExport): Promise<Buffe
           ),
 
           // Sizing Highlights
-          ...(s ? [
+          ...(model.sized ? [
             heading1("Sizing Highlights"),
-            kvPara("GPU",              `${s.totalGpus}× ${s.gpuModel}`),
-            kvPara("Servers",          `${s.serverCount}`),
-            kvPara("Replicas",         `${s.replicas}`),
-            kvPara("Power Draw",       `${s.powerKw.toFixed(1)} kW`),
-            kvPara("Rack Units",       `${s.rackUnits}U`),
-            kvPara("TTFT (est.)",      `${s.ttftMs.toFixed(0)} ms`),
-            kvPara("End-to-End P95",   `${s.endToEndMs.toFixed(0)} ms`),
-            kvPara("Inference Server", s.inferenceServer),
+            kvPara("GPU",              `${model.totals.totalGpus}× ${model.hardware.gpuModel}`),
+            kvPara("Servers",          `${model.totals.serverCount}`),
+            kvPara("Replicas",         `${model.totals.replicas}`),
+            kvPara("Power Draw",       `${model.totals.powerKw.toFixed(1)} kW`),
+            kvPara("Rack Units",       `${model.totals.rackUnits}U`),
+            kvPara("TTFT (est.)",      `${model.modelPlatform.ttftMs.toFixed(0)} ms`),
+            kvPara("End-to-End P95",   `${model.modelPlatform.endToEndMs.toFixed(0)} ms`),
+            kvPara("Inference Server", model.modelPlatform.inferenceServer),
           ] : []),
 
           // Workload Parameters
           heading1("Workload Parameters"),
-          kvPara("Model",             project.discovery.model.name || "—"),
-          kvPara("Parameters",        `${project.discovery.model.params}B`),
-          kvPara("Quantization",      project.discovery.model.quantization),
-          kvPara("Context Length",    `${project.discovery.model.contextLength.toLocaleString()} tokens`),
-          kvPara("Concurrent Users",  `${project.discovery.load.concurrentUsers}`),
-          kvPara("Avg Input Tokens",  `${project.discovery.load.avgInputTokens}`),
-          kvPara("Avg Output Tokens", `${project.discovery.load.avgOutputTokens}`),
-          kvPara("P95 Target",        `${project.discovery.load.targetLatencyP95Ms} ms`),
+          kvPara("Model",             w.modelName || "—"),
+          kvPara("Parameters",        `${w.paramsB}B`),
+          kvPara("Quantization",      w.quantization),
+          kvPara("Context Length",    `${w.contextLength.toLocaleString()} tokens`),
+          kvPara("Concurrent Users",  `${w.concurrentUsers}`),
+          kvPara("Avg Input Tokens",  `${w.avgInputTokens}`),
+          kvPara("Avg Output Tokens", `${w.avgOutputTokens}`),
+          kvPara("P95 Target",        `${w.targetLatencyP95Ms} ms`),
 
           // Bill of Materials
           heading1("Bill of Materials"),
-          ...(bom.hasOverrides ? [para("* Prices/items overridden from catalog — verify with vendor before committing.")] : []),
-          bomTable(bom.items),
+          ...(model.hasOverrides ? [para("* Prices/items overridden from catalog — verify with vendor before committing.")] : []),
+          bomTable(model.bom),
           new Paragraph({ spacing: { before: 200, after: 100 } }),
-          kvPara("Total CapEx (Est.)", bom.totals.capexUsd > 0 ? `$${bom.totals.capexUsd.toLocaleString()}` : "—"),
+          kvPara("Total CapEx (Est.)", model.capexUsd > 0 ? `$${model.capexUsd.toLocaleString()}` : "—"),
 
           // Disclaimers
           heading1("Assumptions & Disclaimers"),

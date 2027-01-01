@@ -350,6 +350,11 @@ export interface LlmModelWriteInput {
   hiddenSize?: number | null;
   numKvHeads?: number | null;
   headDim?: number | null;
+  attentionType?: string | null;
+  kvLoraRank?: number | null;
+  qkRopeHeadDim?: number | null;
+  fullAttentionLayers?: number | null;
+  slidingWindow?: number | null;
   contextLengthMax?: number | null;
   quantizationsSupported?: string[] | null;
   releaseDate?: string | null;
@@ -372,6 +377,11 @@ export function createLlmModel(input: LlmModelWriteInput): string {
     hiddenSize: input.hiddenSize ?? null,
     numKvHeads: input.numKvHeads ?? null,
     headDim: input.headDim ?? null,
+    attentionType: input.attentionType ?? null,
+    kvLoraRank: input.kvLoraRank ?? null,
+    qkRopeHeadDim: input.qkRopeHeadDim ?? null,
+    fullAttentionLayers: input.fullAttentionLayers ?? null,
+    slidingWindow: input.slidingWindow ?? null,
     contextLengthMax: input.contextLengthMax ?? null,
     quantizationsSupportedJson: input.quantizationsSupported != null ? JSON.stringify(input.quantizationsSupported) : null,
     releaseDate: input.releaseDate ?? null,
@@ -401,6 +411,11 @@ export function updateLlmModel(id: string, patch: Omit<LlmModelWriteInput, "id">
       ...(patch.hiddenSize !== undefined && { hiddenSize: patch.hiddenSize }),
       ...(patch.numKvHeads !== undefined && { numKvHeads: patch.numKvHeads }),
       ...(patch.headDim !== undefined && { headDim: patch.headDim }),
+      ...(patch.attentionType !== undefined && { attentionType: patch.attentionType }),
+      ...(patch.kvLoraRank !== undefined && { kvLoraRank: patch.kvLoraRank }),
+      ...(patch.qkRopeHeadDim !== undefined && { qkRopeHeadDim: patch.qkRopeHeadDim }),
+      ...(patch.fullAttentionLayers !== undefined && { fullAttentionLayers: patch.fullAttentionLayers }),
+      ...(patch.slidingWindow !== undefined && { slidingWindow: patch.slidingWindow }),
       ...(patch.contextLengthMax !== undefined && { contextLengthMax: patch.contextLengthMax }),
       ...(patch.quantizationsSupported !== undefined && {
         quantizationsSupportedJson: patch.quantizationsSupported != null ? JSON.stringify(patch.quantizationsSupported) : null,
@@ -436,7 +451,7 @@ export function deleteLlmModel(id: string): void {
 
 export function resetLlmModelToSeed(id: string): void {
   const db = getDb();
-  type ModelSeed = { id: string; family?: string; name?: string; params_b?: number; architecture?: string; active_params_b?: number; layers?: number; hidden_size?: number; num_kv_heads?: number; head_dim?: number; context_length_max?: number; quantizations_supported?: unknown; release_date?: string; huggingface_id?: string; notes?: string };
+  type ModelSeed = { id: string; family?: string; name?: string; params_b?: number; architecture?: string; active_params_b?: number; layers?: number; hidden_size?: number; num_kv_heads?: number; head_dim?: number; attention_type?: string; kv_lora_rank?: number; qk_rope_head_dim?: number; full_attention_layers?: number; sliding_window?: number; context_length_max?: number; quantizations_supported?: unknown; release_date?: string; huggingface_id?: string; notes?: string };
   const { models: entries } = readSeed<{ models: ModelSeed[] }>("models.seed.json");
   const entry = entries.find((m) => m.id === id);
   if (!entry) throw new Error(`LLM model '${id}' not found in seed file.`);
@@ -451,6 +466,11 @@ export function resetLlmModelToSeed(id: string): void {
       hiddenSize: entry.hidden_size ?? null,
       numKvHeads: entry.num_kv_heads ?? null,
       headDim: entry.head_dim ?? null,
+      attentionType: entry.attention_type ?? null,
+      kvLoraRank: entry.kv_lora_rank ?? null,
+      qkRopeHeadDim: entry.qk_rope_head_dim ?? null,
+      fullAttentionLayers: entry.full_attention_layers ?? null,
+      slidingWindow: entry.sliding_window ?? null,
       contextLengthMax: entry.context_length_max ?? null,
       quantizationsSupportedJson: entry.quantizations_supported != null ? JSON.stringify(entry.quantizations_supported) : null,
       releaseDate: entry.release_date ?? null,

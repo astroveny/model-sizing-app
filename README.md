@@ -42,7 +42,7 @@
 
 Guides you through discovery, RFP/RFI analysis, and architecture build-out across four stack layers — Hardware, Infrastructure Platform, Model Platform, and Application — and produces a shareable sizing proposal (PDF, Word, JSON BoM).
 
-> 📄 See [PRD.md](./PRD.md) for the full product requirements, data model, sizing formulas, and phased delivery plan.
+> 📄 See [PRD.md](./repo-vault/explanation/PRD.md) for the full product requirements, data model, sizing formulas, and phased delivery plan.
 
 ---
 
@@ -91,7 +91,7 @@ Pick one of:
 - ~2 GB disk, ~1 GB RAM for the container
 
 **Option B — Local Node.js**
-- Node.js 20 LTS or later
+- Node.js 22 LTS or later (Next.js 16 needs 20.9+; Node 20 is end-of-life)
 - npm 10+ (or pnpm/yarn)
 - ~1 GB disk
 
@@ -174,7 +174,7 @@ LLM_PROVIDER=anthropic              # or 'openai-compatible'
 
 # Anthropic (default)
 ANTHROPIC_API_KEY=sk-ant-...
-ANTHROPIC_MODEL=claude-opus-4-7     # or whichever you prefer
+ANTHROPIC_MODEL=claude-sonnet-5-5   # or whichever you prefer
 
 # OpenAI-compatible (Gemma, Kimi, Nemotron, Ollama, vLLM, TGI, etc.)
 OPENAI_COMPATIBLE_BASE_URL=https://api.example.com/v1
@@ -183,6 +183,14 @@ OPENAI_COMPATIBLE_MODEL=gemma-4-27b
 ```
 
 Switching providers is a matter of editing `.env` and restarting. The app uses a provider abstraction under the hood — see `lib/llm/provider.ts`.
+
+### Hugging Face token (optional)
+
+Settings → Catalogs → LLM Models can import a model's architecture from its Hugging Face `config.json`. Public models need no token. For gated models such as `meta-llama/*`, accept the license on Hugging Face, then set a read-only token and restart:
+```env
+HF_TOKEN=hf_...
+```
+Without internet access, enter the values manually.
 
 ### Storage paths (Docker only)
 
@@ -200,7 +208,7 @@ volumes:
 [Back to ToC](#model-sizing-app)
 ```
 ml-sizer/
-├── PRD.md                  # product requirements (living document — read this)
+├── repo-vault/                  # PRD (explanation/), CHANGELOG + decisions (decisions/), open-items.md
 ├── README.md               # this file
 ├── Dockerfile              # multi-stage build
 ├── docker-compose.yml      # local/team deployment
@@ -217,7 +225,7 @@ ml-sizer/
 └── docs/                   # deeper docs (sizing-math.md, how to extend catalogs)
 ```
 
-See PRD.md §10 for the full file-level responsibility breakdown.
+See `repo-vault/explanation/PRD.md` §10 for the full file-level responsibility breakdown.
 
 ---
 
@@ -255,7 +263,12 @@ Generate:
 ## Extending the tool
 [Back to ToC](#model-sizing-app)
 ### Add a new GPU to the catalog
-Edit `data/gpus.json`. Each entry needs `vram_gb`, `fp16_tflops`, `fp8_tflops`, `memory_bandwidth_gbps`, `tdp_watts`, `interconnect`, `list_price_usd`. Sizing formulas pick it up automatically.
+GPUs, servers and LLM models live in the SQLite database. There are two ways to add one:
+
+- **In the app (recommended):** open **Settings → Catalogs → GPUs** and click Add. The new GPU is available at once and is marked `user`.
+- **As a shipped default:** add an entry to `data/seed/gpus.seed.json`. When the app starts it inserts any seed entry whose `id` is not in the database yet. It never changes rows that already exist. In Docker, the seed files are copied into the image, so rebuild it (`docker compose up --build`).
+
+Each entry needs `vram_gb`, `memory_bandwidth_gbps`, `fp16_tflops`, `tdp_watts` and `interconnect`; `fp8_tflops` and `list_price_usd` are optional. Sizing picks it up automatically.
 
 See [`docs/adding-a-gpu.md`](./docs/adding-a-gpu.md).
 
@@ -268,7 +281,10 @@ See [`docs/adding-explain-content.md`](./docs/adding-explain-content.md).
 Implement the `LlmProvider` interface in `lib/llm/provider.ts`. See [`docs/llm-provider-guide.md`](./docs/llm-provider-guide.md).
 
 ### Add a new server SKU
-Edit `data/servers.json`. Each entry needs `max_gpus`, supported GPU models, `rack_units`, `tdp_watts`, `list_price_usd`.
+Use **Settings → Catalogs → Servers**, or add an entry to `data/seed/servers.seed.json` (same seed rules as GPUs). A server lists its GPU configurations in `gpu_configs`: each has `gpu_id`, `gpu_count`, `interconnect`, `list_price_usd`, and the config marked `is_default` supplies the server's list price for sizing. Server-level fields include `rack_units` and `tdp_watts`.
+
+### Add a new LLM model
+Use **Settings → Catalogs → LLM Models**, or add an entry to `data/seed/models.seed.json` (same seed rules as GPUs).
 
 ---
 
@@ -338,7 +354,7 @@ Some Discovery fields are required before sizing can run. The Build section list
 ## Contributing
 
 This is an internal tool. Before adding features:
-1. Read `PRD.md` — especially §3 (scope) and §9 (phases).
+1. Read `repo-vault/explanation/PRD.md` — especially §3 (scope) and §9 (phases).
 2. Propose PRD changes in a PR before writing code for anything non-trivial.
 3. Keep the sizing engine pure (no I/O, no randomness) — tests depend on it.
 4. Every LLM prompt lives in `lib/llm/prompts/` with a version string.
@@ -353,7 +369,8 @@ Internal / proprietary. Not for redistribution.
 
 ## Links
 [Back to ToC](#model-sizing-app)
-- **[PRD.md](./PRD.md)** — full product requirements, data model, formulas, phases
+- **[PRD.md](./repo-vault/explanation/PRD.md)** — full product requirements, data model, formulas, phases
+- **[CHANGELOG.md](./repo-vault/decisions/CHANGELOG.md)** — change history; dated decision records live alongside it in `repo-vault/decisions/`
 - **[docs/sizing-math.md](./docs/sizing-math.md)** — formula derivations + citations
 - **[docs/adding-a-gpu.md](./docs/adding-a-gpu.md)** — extending the GPU catalog
 - **[docs/adding-explain-content.md](./docs/adding-explain-content.md)** — authoring Explain & Example content

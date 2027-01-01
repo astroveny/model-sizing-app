@@ -76,6 +76,11 @@ interface ModelSeedEntry {
   hidden_size?: number;
   num_kv_heads?: number;
   head_dim?: number;
+  attention_type?: string;
+  kv_lora_rank?: number;
+  qk_rope_head_dim?: number;
+  full_attention_layers?: number;
+  sliding_window?: number;
   context_length_max?: number;
   quantizations_supported?: unknown;
   release_date?: string;
@@ -187,6 +192,11 @@ export function runSeedLoader(db: Db): void {
           hiddenSize: m.hidden_size ?? null,
           numKvHeads: m.num_kv_heads ?? null,
           headDim: m.head_dim ?? null,
+          attentionType: m.attention_type ?? null,
+          kvLoraRank: m.kv_lora_rank ?? null,
+          qkRopeHeadDim: m.qk_rope_head_dim ?? null,
+          fullAttentionLayers: m.full_attention_layers ?? null,
+          slidingWindow: m.sliding_window ?? null,
           contextLengthMax: m.context_length_max ?? null,
           quantizationsSupportedJson: m.quantizations_supported != null ? JSON.stringify(m.quantizations_supported) : null,
           releaseDate: m.release_date ?? null,

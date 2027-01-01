@@ -1,15 +1,16 @@
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
-import path from "path";
 import * as schema from "./schema";
+import { resolveDbPath } from "./path";
+import { v4 as uuid } from "uuid";
+import { encrypt } from "../utils/crypto";
 
 // Lazy singleton — avoids opening the file during next build when data/ doesn't exist
 let _db: ReturnType<typeof drizzle<typeof schema>> | null = null;
 
 export function getDb() {
   if (!_db) {
-    const dbPath = path.join(process.cwd(), "data", "ml-sizer.db");
-    const sqlite = new Database(dbPath);
+    const sqlite = new Database(resolveDbPath());
     sqlite.pragma("journal_mode = WAL");
     sqlite.pragma("foreign_keys = ON");
     _db = drizzle(sqlite, { schema });
@@ -34,9 +35,6 @@ function runStartupMigrations(db: ReturnType<typeof drizzle<typeof schema>>) {
 
     const provider = process.env.LLM_PROVIDER;
     if (!provider) return; // nothing to migrate
-
-    const { v4: uuid } = require("uuid") as typeof import("uuid");
-    const { encrypt } = require("../utils/crypto") as typeof import("../utils/crypto");
 
     let providerConfig: Record<string, string> = { model: "claude-sonnet-4-6" };
     if (provider === "anthropic") {

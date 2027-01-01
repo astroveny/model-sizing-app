@@ -10,6 +10,11 @@ import { WorkloadReferenceDialog } from "@/components/catalogs/WorkloadReference
 import { toast } from "sonner";
 import type { WorkloadReferenceRow } from "@/lib/catalogs/index";
 
+async function loadWorkloadReferences(): Promise<WorkloadReferenceRow[] | undefined> {
+  const res = await fetch("/api/admin/catalogs/workload-references");
+  return res.ok ? (await res.json() as { refs: WorkloadReferenceRow[] }).refs : undefined;
+}
+
 export default function WorkloadReferencesAdminPage() {
   const [refs, setRefs] = useState<WorkloadReferenceRow[]>([]);
   const [showDeprecated, setShowDeprecated] = useState(false);
@@ -17,13 +22,9 @@ export default function WorkloadReferencesAdminPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editRef, setEditRef] = useState<WorkloadReferenceRow | null>(null);
 
-  const refresh = useCallback(async () => {
-    const res = await fetch("/api/admin/catalogs/workload-references");
-    if (res.ok) {
-      const data = await res.json() as { refs: WorkloadReferenceRow[] };
-      setRefs(data.refs);
-    }
-  }, []);
+  const refresh = useCallback(() => loadWorkloadReferences().then((refs) => {
+    if (refs) setRefs(refs);
+  }), []);
 
   useEffect(() => { refresh(); }, [refresh]);
 

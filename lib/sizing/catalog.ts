@@ -30,7 +30,10 @@ export function paramsToSizeBucket(paramsB: number): string {
   if (paramsB <= 45) return "34b";
   if (paramsB <= 100) return "70b";
   if (paramsB <= 200) return "140b";
-  return "405b";
+  if (paramsB <= 500) return "405b";
+  // 500B – 1.2T+ (e.g. DeepSeek-V3 671B, 1T-class MoE). No measured data yet,
+  // so lookups miss and decode uses the analytical path (confidence "low").
+  return "1t";
 }
 
 /** Snapshot of catalog used to make export functions isomorphic (server + client). */

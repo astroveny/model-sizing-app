@@ -4,7 +4,6 @@ import { useMemo } from "react";
 import { computeSizing } from "@/lib/sizing/index";
 import { useCatalog } from "@/lib/catalogs/client";
 import type { SizingInput } from "@/lib/sizing/types";
-import type { BuildDerivedResult } from "@/lib/hooks/useBuildDerived";
 
 type Props = { baseInput: SizingInput };
 

@@ -57,8 +57,14 @@ export function adaptModel(m: LlmModelRow): ModelCatalogEntry {
     hidden_size: m.hiddenSize ?? 0,
     num_kv_heads: m.numKvHeads ?? 8,
     head_dim: m.headDim ?? 128,
+    attention_type: m.attentionType === "mla" ? "mla" : m.attentionType === "gqa" ? "gqa" : undefined,
+    kv_lora_rank: m.kvLoraRank ?? undefined,
+    qk_rope_head_dim: m.qkRopeHeadDim ?? undefined,
+    full_attention_layers: m.fullAttentionLayers ?? undefined,
+    sliding_window: m.slidingWindow ?? undefined,
     architecture: (m.architecture ?? "dense") as "dense" | "moe",
     context_length_max: m.contextLengthMax ?? 8192,
+    huggingface_id: m.huggingfaceId ?? undefined,
     notes: m.notes ?? undefined,
   };
 }

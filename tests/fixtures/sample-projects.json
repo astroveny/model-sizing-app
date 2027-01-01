@@ -41,7 +41,231 @@
         "existingCluster": false,
         "airGapped": false,
         "gitops": "argocd",
-        "observability": ["prometheus", "grafana"]
+        "observability": [
+          "prometheus",
+          "grafana"
+        ]
+      },
+      "modelPlatform": {
+        "inferenceServer": "vllm",
+        "modelRegistry": "huggingface",
+        "multiModelServing": false,
+        "caching": "none",
+        "abTesting": false,
+        "optimizations": {
+          "speculativeDecoding": false,
+          "prefixCaching": true,
+          "fp8KvCache": false,
+          "chunkedPrefill": true,
+          "continuousBatching": true,
+          "flashAttention": true
+        }
+      },
+      "application": {
+        "apiGateway": "kong",
+        "auth": "oidc",
+        "rateLimiting": true,
+        "uiRequired": true,
+        "auditLogging": false,
+        "metering": false
+      }
+    }
+  },
+  {
+    "_description": "P14.5 — high concurrency (open-items A1 baseline): Llama 3.1 70B FP16, 1,000 users, H100",
+    "name": "Llama-70B High Concurrency",
+    "customer": "Acme Corp",
+    "workloadType": "inference",
+    "deploymentPattern": "internal-inference",
+    "deploymentTarget": "on-prem",
+    "discovery": {
+      "model": {
+        "family": "llama",
+        "name": "Llama-3.1-70B-Instruct",
+        "params": 70,
+        "quantization": "FP16",
+        "contextLength": 8192,
+        "architecture": "dense"
+      },
+      "load": {
+        "concurrentUsers": 1000,
+        "requestsPerSecond": 10,
+        "targetLatencyP50Ms": 5000,
+        "targetLatencyP95Ms": 10000,
+        "targetTTFTMs": 500,
+        "targetITLMs": 50,
+        "avgInputTokens": 512,
+        "avgOutputTokens": 256,
+        "peakBurstMultiplier": 2,
+        "uptimeSla": 99.9,
+        "streaming": true
+      },
+      "constraints": {
+        "compliance": []
+      },
+      "hardware": {
+        "preferredVendor": "nvidia",
+        "cooling": "liquid",
+        "networking": "400G",
+        "preferredGpu": "h100-sxm"
+      },
+      "infra": {
+        "orchestrator": "kubernetes",
+        "existingCluster": false,
+        "airGapped": false,
+        "gitops": "argocd",
+        "observability": [
+          "prometheus",
+          "grafana"
+        ]
+      },
+      "modelPlatform": {
+        "inferenceServer": "vllm",
+        "modelRegistry": "huggingface",
+        "multiModelServing": false,
+        "caching": "none",
+        "abTesting": false,
+        "optimizations": {
+          "speculativeDecoding": false,
+          "prefixCaching": true,
+          "fp8KvCache": false,
+          "chunkedPrefill": true,
+          "continuousBatching": true,
+          "flashAttention": true
+        }
+      },
+      "application": {
+        "apiGateway": "kong",
+        "auth": "oidc",
+        "rateLimiting": true,
+        "uiRequired": true,
+        "auditLogging": false,
+        "metering": false
+      }
+    }
+  },
+  {
+    "_description": "P14.5 — MoE 671B (DeepSeek-V3) FP8 on H200, 1t bucket → analytical decode",
+    "name": "DeepSeek-V3 FP8",
+    "customer": "Acme Corp",
+    "workloadType": "inference",
+    "deploymentPattern": "internal-inference",
+    "deploymentTarget": "on-prem",
+    "discovery": {
+      "model": {
+        "family": "deepseek",
+        "name": "DeepSeek-V3",
+        "params": 671,
+        "quantization": "FP8",
+        "contextLength": 32768,
+        "architecture": "moe",
+        "moeActiveParams": 37
+      },
+      "load": {
+        "concurrentUsers": 200,
+        "requestsPerSecond": 10,
+        "targetLatencyP50Ms": 5000,
+        "targetLatencyP95Ms": 10000,
+        "targetTTFTMs": 500,
+        "targetITLMs": 50,
+        "avgInputTokens": 512,
+        "avgOutputTokens": 256,
+        "peakBurstMultiplier": 2,
+        "uptimeSla": 99.9,
+        "streaming": true
+      },
+      "constraints": {
+        "compliance": []
+      },
+      "hardware": {
+        "preferredVendor": "nvidia",
+        "cooling": "liquid",
+        "networking": "400G",
+        "preferredGpu": "h200-sxm"
+      },
+      "infra": {
+        "orchestrator": "kubernetes",
+        "existingCluster": false,
+        "airGapped": false,
+        "gitops": "argocd",
+        "observability": [
+          "prometheus",
+          "grafana"
+        ]
+      },
+      "modelPlatform": {
+        "inferenceServer": "vllm",
+        "modelRegistry": "huggingface",
+        "multiModelServing": false,
+        "caching": "none",
+        "abTesting": false,
+        "optimizations": {
+          "speculativeDecoding": false,
+          "prefixCaching": true,
+          "fp8KvCache": false,
+          "chunkedPrefill": true,
+          "continuousBatching": true,
+          "flashAttention": true
+        }
+      },
+      "application": {
+        "apiGateway": "kong",
+        "auth": "oidc",
+        "rateLimiting": true,
+        "uiRequired": true,
+        "auditLogging": false,
+        "metering": false
+      }
+    }
+  },
+  {
+    "_description": "P14.5 — 1.2T-parameter MoE FP8 on B200 (top of the supported range)",
+    "name": "1.2T MoE FP8",
+    "customer": "Acme Corp",
+    "workloadType": "inference",
+    "deploymentPattern": "internal-inference",
+    "deploymentTarget": "on-prem",
+    "discovery": {
+      "model": {
+        "family": "generic",
+        "name": "MoE-1.2T",
+        "params": 1200,
+        "quantization": "FP8",
+        "contextLength": 32768,
+        "architecture": "moe",
+        "moeActiveParams": 50
+      },
+      "load": {
+        "concurrentUsers": 100,
+        "requestsPerSecond": 10,
+        "targetLatencyP50Ms": 5000,
+        "targetLatencyP95Ms": 10000,
+        "targetTTFTMs": 500,
+        "targetITLMs": 50,
+        "avgInputTokens": 512,
+        "avgOutputTokens": 256,
+        "peakBurstMultiplier": 2,
+        "uptimeSla": 99.9,
+        "streaming": true
+      },
+      "constraints": {
+        "compliance": []
+      },
+      "hardware": {
+        "preferredVendor": "nvidia",
+        "cooling": "liquid",
+        "networking": "400G",
+        "preferredGpu": "b200-sxm"
+      },
+      "infra": {
+        "orchestrator": "kubernetes",
+        "existingCluster": false,
+        "airGapped": false,
+        "gitops": "argocd",
+        "observability": [
+          "prometheus",
+          "grafana"
+        ]
       },
       "modelPlatform": {
         "inferenceServer": "vllm",

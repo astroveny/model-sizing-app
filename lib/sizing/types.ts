@@ -1,6 +1,8 @@
 // Ref: [1] Kaplan et al. 2020 — scaling laws; [4] Kwon et al. 2023 — PagedAttention
 // Ref: [7] HF "Making LLMs Go Brrr"
 
+import type { Finding } from "@/lib/stack/types";
+
 // ---------------------------------------------------------------------------
 // Catalog types (loaded from data/*.json)
 // ---------------------------------------------------------------------------
@@ -66,8 +68,15 @@ export type ModelCatalogEntry = {
   hidden_size: number;
   num_kv_heads: number;
   head_dim: number;
+  /** P14.6b — attention-aware KV (docs/sizing-math.md §2.2). Optional; empty = GQA, all layers full. */
+  attention_type?: "gqa" | "mla";
+  kv_lora_rank?: number;
+  qk_rope_head_dim?: number;
+  full_attention_layers?: number;
+  sliding_window?: number;
   architecture: "dense" | "moe";
   context_length_max: number;
+  huggingface_id?: string;
   notes?: string;
 };
 
@@ -95,6 +104,15 @@ export type SizingInput = {
   headDim: number;
   architecture: "dense" | "moe";
   quantization: string;         // FP16 | FP8 | INT8 | INT4 | BF16 | FP32
+
+  // Attention layout (P14.6b; docs/sizing-math.md §2.2). Optional; empty = GQA on every layer.
+  attentionType?: "gqa" | "mla";
+  kvLoraRank?: number;          // MLA latent size (DeepSeek-V3: 512)
+  qkRopeHeadDim?: number;       // MLA decoupled RoPE key size (DeepSeek-V3: 64)
+  fullAttentionLayers?: number; // layers with full-context attention; default = numLayers
+  slidingWindow?: number;       // tokens the other layers hold; empty = they hold no KV
+  /** Set when the model is not in the catalog: where the layout above was borrowed from (P14.6c). */
+  kvEstimatedFrom?: string;
 
   // Context & load
   contextLength: number;
@@ -137,7 +155,13 @@ export type SizingInput = {
 
 export type MemoryResult = {
   vramModelGb: number;
+  /** KV for one sequence at max context (the single-request fit check). */
   kvCachePerRequestGb: number;
+  /** KV for one sequence at avg context (avg input + avg output tokens). */
+  kvCachePerSeqAvgGb: number;
+  /** In-flight sequences one replica holds: min(concurrent users, 32). */
+  batchPerReplica: number;
+  /** KV per replica: max(batch × avg-context KV, one max-context sequence). */
   kvCacheTotalGb: number;
   vramOverheadGb: number;
   vramTotalGb: number;
@@ -202,6 +226,8 @@ export type SizingEngineResult = {
   optimizations: OptimizationsResult;
   capacity: CapacityResult;
   endToEndMs: number;
+  findings: Finding[];
+  /** Text form of `findings`, for the exports. */
   notes: string[];
   confidence: "high" | "medium" | "low";
 };

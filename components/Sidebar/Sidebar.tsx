@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Home, BookOpen, Zap, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SidebarHeader } from "./SidebarHeader";
@@ -9,28 +8,16 @@ import { SidebarNewProjectButton } from "./SidebarNewProjectButton";
 import { SidebarCurrentProject } from "./SidebarCurrentProject";
 import { SidebarThemeToggle } from "./SidebarThemeToggle";
 import { SidebarVersion } from "./SidebarVersion";
+import { useBrowserStorage } from "@/lib/hooks/useBrowserStorage";
 
 const STORAGE_KEY = "ml-sizer:sidebar-collapsed";
 
 export function Sidebar() {
-  const [collapsed, setCollapsed] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  // Expanded during SSR/hydration (stored === undefined), then the saved preference.
+  const [stored, setStored] = useBrowserStorage("local", STORAGE_KEY);
+  const isCollapsed = stored === "true";
 
-  useEffect(() => {
-    setMounted(true);
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored !== null) setCollapsed(stored === "true");
-  }, []);
-
-  const toggle = () => {
-    setCollapsed((prev) => {
-      const next = !prev;
-      localStorage.setItem(STORAGE_KEY, String(next));
-      return next;
-    });
-  };
-
-  const isCollapsed = mounted && collapsed;
+  const toggle = () => setStored(String(!isCollapsed));
 
   return (
     <aside

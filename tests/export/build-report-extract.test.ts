@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { extractBuildReport } from "@/lib/export/build-report-extract";
+import { extractReportModel } from "@/lib/export/report-model";
 import { defaultProject } from "@/lib/store";
 import type { Project } from "@/lib/store";
 import type { CatalogSnapshot } from "@/lib/sizing/catalog";
@@ -65,6 +65,11 @@ const DEFAULT_CATALOG = makeTestCatalog([H100, MI300X], [DGX_H100, MI300X_SERVER
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+function extractBuildReport(p: Project, catalog: CatalogSnapshot) {
+  const model = extractReportModel(p, catalog);
+  return model.sized ? model : null;
+}
 
 function makeProject(overrides: Partial<Project> = {}): Project {
   const p = defaultProject("test-id", "Test Project");

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -32,12 +32,16 @@ export function WorkloadReferenceDialog({ open, ref_, onClose, onSaved }: Worklo
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  // Reset the form each time the dialog opens or the edited row changes. Done during
+  // render rather than in an effect (react.dev: "adjusting state when a prop changes").
+  const [resetFor, setResetFor] = useState({ open: false, ref_ });
+  if (resetFor.open !== open || resetFor.ref_ !== ref_) {
+    setResetFor({ open, ref_ });
     if (open) {
       setForm(ref_ ? rowToForm(ref_) : EMPTY_FORM);
       setError(null);
     }
-  }, [open, ref_]);
+  }
 
   function field(name: keyof typeof EMPTY_FORM) {
     return (e: React.ChangeEvent<HTMLInputElement>) =>

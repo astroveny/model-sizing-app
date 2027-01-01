@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { Zap, X } from "lucide-react";
 import { useProjectStore } from "@/lib/store";
 import { useParams } from "next/navigation";
+import { useBrowserStorage } from "@/lib/hooks/useBrowserStorage";
 
 export function QuickSizingBanner({ onReviewDefaults }: { onReviewDefaults?: () => void }) {
   const { id } = useParams<{ id: string }>();
@@ -13,19 +13,13 @@ export function QuickSizingBanner({ onReviewDefaults }: { onReviewDefaults?: () 
   );
 
   const storageKey = `ml-sizer:qs-banner-dismissed:${id}`;
-  const [dismissed, setDismissed] = useState(false);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      setDismissed(sessionStorage.getItem(storageKey) === "1");
-    }
-  }, [storageKey]);
+  const [dismissedFlag, setDismissedFlag] = useBrowserStorage("session", storageKey);
+  const dismissed = dismissedFlag === "1";
 
   if (source !== "quick-sizing" || dismissed) return null;
 
   function dismiss() {
-    sessionStorage.setItem(storageKey, "1");
-    setDismissed(true);
+    setDismissedFlag("1");
   }
 
   return (

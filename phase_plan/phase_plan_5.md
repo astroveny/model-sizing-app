@@ -1,6 +1,6 @@
 # Phase Plan — File 5 of 5 (Phase 12 + Appendices)
 
-> Index: [PHASE_PLAN.md](./PHASE_PLAN.md) · Prev: [phase_plan_4.md](./phase_plan_4.md)
+> Index: [PHASE_PLAN.md](./PHASE_PLAN.md) · Prev: [phase_plan_4.md](./archive/phase_plan_4.md)
 
 ## Legend
 
@@ -198,7 +198,7 @@
 - **Deliverable:** integration + deployed smoke test
 - **Refs:** PRD §6.0.z
 
-### ☐ P13.19 — Smoke test
+### ☑ P13.19 — Smoke test
 - **Action:** End-to-end:
   1. Fresh DB (or clear tables): boot → confirm all seed rows loaded for servers, GPUs, LLM models, workload references
   2. Workload tab: references block visible at top
@@ -211,10 +211,13 @@
   9. Discovery dropdowns: reflect any catalog edits within one render cycle (no page reload needed)
 - **Deliverable:** CHANGELOG entry
 - **Refs:** PRD §8.6.8
+- **Result (2026-11-15):** passed. Not verified: Ask AI in modal, Extract from URL (no LLM configured), container build SHA. Findings F1–F4 in `repo-vault/open-items.md`.
 
 ---
 
 ## Future phases (v2+)
+
+> **Superseded 2026-11-15** by [phase_plan_6.md](./phase_plan_6.md) (Phases 14–22). Fine-tuning and training are deferred (decision D1); the other items remain on the roadmap.
 
 Not assigned step IDs yet — will be enumerated when scoped.
 
@@ -316,6 +319,14 @@ P8.21 — DOMMatrix regression on PDF upload
   Root cause: pdfjs-dist reintroduced by a later change
   Fix: re-apply pdf-parse migration; add static check to prevent regression
   Regression test: package.json lint + tests/upload/pdf-parse.test.ts
+
+P14.2 — `npm run lint` fails (25 errors, 14 warnings); typecheck + tests green
+  Symptom: verify step red on lint
+  Root cause: older code, not P14.2 changes. 16 react-hooks/set-state-in-effect (rule from
+    the current eslint-plugin-react-hooks), 8 no-require-imports (lib/llm/factory.ts,
+    lib/db/client.ts), 1 prefer-const (lib/sizing/optimizations.ts)
+  Fix: moved to P14.2b (owner decision); P14.2 closed
+  Date: 2026-11-22
 ```
 
 ---
