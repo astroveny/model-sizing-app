@@ -30,10 +30,7 @@ export function BomTable({ rows, bomOverrides, currentGpuId, onSetOverride, onCl
   function handlePriceChange(item: BuildReportBomRow, raw: string) {
     const val = parseFloat(raw.replace(/[^0-9.]/g, ""));
     if (!isNaN(val) && val >= 0) {
-      onSetOverride(item.key, {
-        unitPriceUsd: val,
-        totalPriceUsd: val * item.quantity,
-      });
+      onSetOverride(item.key, { unitPriceUsd: val });
     }
   }
 
@@ -44,12 +41,10 @@ export function BomTable({ rows, bomOverrides, currentGpuId, onSetOverride, onCl
     }
     const s = catalog?.servers.find((sv) => sv.id === serverId);
     if (!s) return;
-    const qty = item.quantity;
     onSetOverride(item.key, {
       name: s.model,
       vendor: s.vendor,
       unitPriceUsd: s.list_price_usd ?? 0,
-      totalPriceUsd: (s.list_price_usd ?? 0) * qty,
       notes: `${s.rack_units}U, ${s.max_gpus} GPU slots`,
     });
   }
@@ -61,12 +56,10 @@ export function BomTable({ rows, bomOverrides, currentGpuId, onSetOverride, onCl
     }
     const g = catalog?.gpus.find((gp) => gp.id === gpuId);
     if (!g) return;
-    const qty = item.quantity;
     onSetOverride(item.key, {
       name: g.model,
       vendor: g.vendor === "nvidia" ? "NVIDIA" : "AMD",
       unitPriceUsd: g.list_price_usd ?? 0,
-      totalPriceUsd: (g.list_price_usd ?? 0) * qty,
       notes: `${g.vram_gb} GB VRAM, ${g.memory_bandwidth_gbps} GB/s`,
     });
   }

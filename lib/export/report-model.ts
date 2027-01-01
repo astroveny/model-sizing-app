@@ -28,7 +28,10 @@ function legacyPrices(project: Project): Record<string, number> {
   return prices;
 }
 
-/** Row override first, then a legacy price, then the catalog. */
+/**
+ * Row override first, then a legacy price, then the catalog.
+ * A total saved in an override is ignored: the quantity may have changed since.
+ */
 function toBomRow(
   item: BomItem,
   overrides: Record<string, Partial<BomItem>>,
@@ -41,10 +44,7 @@ function toBomRow(
   const patch = overrides[key];
   if (patch && Object.keys(patch).length > 0) {
     const merged = { ...row, ...patch, key, quantity, overridden: true };
-    if (patch.unitPriceUsd !== undefined && !patch.totalPriceUsd) {
-      merged.totalPriceUsd = patch.unitPriceUsd * quantity;
-    }
-    return merged;
+    return { ...merged, totalPriceUsd: (merged.unitPriceUsd ?? 0) * quantity };
   }
   if (legacy[name] !== undefined) {
     return { ...row, unitPriceUsd: legacy[name], totalPriceUsd: legacy[name] * quantity, overridden: true };

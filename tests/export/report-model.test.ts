@@ -58,6 +58,18 @@ describe("BoM overrides", () => {
     expect(row).toMatchObject({ key: KEY, name: "Other GPU", overridden: true, totalPriceUsd: 5 * row.quantity });
   });
 
+  it("recomputes an overridden total when the quantity changes after saving (A13)", () => {
+    const savedQty = sized(project()).bom[0].quantity;
+    const model = sized(project(0, (p) => {
+      p.build.bomOverrides = { [KEY]: { unitPriceUsd: 1000, totalPriceUsd: 1000 * savedQty } };
+      p.discovery.load.concurrentUsers *= 20;
+    }));
+    const row = model.bom[0];
+    expect(row.quantity).not.toBe(savedQty);
+    expect(row.totalPriceUsd).toBe(1000 * row.quantity);
+    expect(model.capexUsd).toBe(model.bom.reduce((sum, r) => sum + (r.unitPriceUsd ?? 0) * r.quantity, 0));
+  });
+
   it("applies legacy prices to the JSON BoM, and a row override wins over them", () => {
     const legacy = (p: Project) => { (p.build.overrides as Record<string, unknown>)["bom:price:H100 SXM5"] = 28000; };
     const bom = toBomExport(sized(project(0, legacy)));
