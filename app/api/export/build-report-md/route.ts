@@ -2,7 +2,7 @@ export const runtime = "nodejs";
 
 import { NextRequest, NextResponse } from "next/server";
 import { getProject } from "@/lib/db/projects";
-import { extractBuildReport } from "@/lib/export/build-report-extract";
+import { extractReportModel } from "@/lib/export/report-model";
 import { buildServerCatalogSnapshot } from "@/lib/catalogs/server-catalog";
 import { buildReportToMarkdown } from "@/lib/export/build-report-md";
 import { writeAudit } from "@/lib/db/audit";
@@ -16,8 +16,8 @@ export async function GET(req: NextRequest) {
   if (!project) return NextResponse.json({ error: "Project not found" }, { status: 404 });
 
   const catalog = buildServerCatalogSnapshot();
-  const report = extractBuildReport(project, catalog);
-  if (!report) {
+  const report = extractReportModel(project, catalog);
+  if (!report.sized) {
     return NextResponse.json(
       { error: "Discovery incomplete — fill in model parameters and concurrent users first." },
       { status: 422 }

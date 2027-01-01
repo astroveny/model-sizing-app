@@ -1,12 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { Project } from "@/lib/store";
-import type { BomExport } from "@/lib/export/bom-schema";
+import type { ReportModel } from "@/lib/export/build-report-spec";
 
 interface Props {
-  project: Project;
-  bom: BomExport;
+  model: ReportModel;
 }
 
 // Both PDFViewer and SizingPdfDocument must load together from the same
@@ -17,10 +15,10 @@ const PdfPreviewInner = dynamic(
     const { PDFViewer } = await import("@react-pdf/renderer");
     const { SizingPdfDocument } = await import("@/lib/export/pdf");
 
-    function Inner({ project, bom }: Props) {
+    function Inner({ model }: Props) {
       return (
         <PDFViewer width="100%" height={700} className="rounded border border-[var(--border-default)]">
-          <SizingPdfDocument project={project} bom={bom} />
+          <SizingPdfDocument model={model} />
         </PDFViewer>
       );
     }
@@ -29,6 +27,6 @@ const PdfPreviewInner = dynamic(
   { ssr: false, loading: () => <div className="h-[700px] rounded border border-[var(--border-default)] flex items-center justify-center text-sm text-[var(--text-secondary)]">Loading preview…</div> }
 );
 
-export function PdfPreview({ project, bom }: Props) {
-  return <PdfPreviewInner project={project} bom={bom} />;
+export function PdfPreview({ model }: Props) {
+  return <PdfPreviewInner model={model} />;
 }

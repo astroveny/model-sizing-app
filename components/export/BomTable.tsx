@@ -9,23 +9,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { BomItem } from "@/lib/store";
-import type { BomExport } from "@/lib/export/bom-schema";
+import type { BuildReportBomRow } from "@/lib/export/build-report-spec";
 import { useCatalog } from "@/lib/catalogs/client";
 
-/** Stable key for a BoM line. Used as bomOverrides map key. */
-export function bomItemKey(item: { category: string; name: string }): string {
-  return `${item.category}:${item.name}`;
-}
-
-type BomExportItem = BomExport["items"][0];
-
-interface EffectiveItem extends BomExportItem {
-  key: string;
-  overridden: boolean;
-}
-
 interface BomTableProps {
-  bom: BomExport;
+  /** BoM lines with overrides already applied */
+  rows: BuildReportBomRow[];
   bomOverrides: Record<string, Partial<BomItem>>;
   /** GPU id currently selected by the sizing engine — used to filter compatible swap servers */
   currentGpuId: string;
@@ -33,25 +22,12 @@ interface BomTableProps {
   onClearOverride: (key: string) => void;
 }
 
-export function BomTable({ bom, bomOverrides, currentGpuId, onSetOverride, onClearOverride }: BomTableProps) {
+export function BomTable({ rows, bomOverrides, currentGpuId, onSetOverride, onClearOverride }: BomTableProps) {
   const catalog = useCatalog();
 
-  const effectiveItems: EffectiveItem[] = bom.items.map((item) => {
-    const key = bomItemKey(item);
-    const patch = bomOverrides[key];
-    if (patch && Object.keys(patch).length > 0) {
-      const merged = { ...item, ...patch };
-      if (patch.unitPriceUsd !== undefined && !patch.totalPriceUsd) {
-        merged.totalPriceUsd = patch.unitPriceUsd * item.quantity;
-      }
-      return { ...merged, key, overridden: true };
-    }
-    return { ...item, key, overridden: false };
-  });
+  const totalCapex = rows.reduce((s, i) => s + (i.totalPriceUsd ?? 0), 0);
 
-  const totalCapex = effectiveItems.reduce((s, i) => s + (i.totalPriceUsd ?? 0), 0);
-
-  function handlePriceChange(item: EffectiveItem, raw: string) {
+  function handlePriceChange(item: BuildReportBomRow, raw: string) {
     const val = parseFloat(raw.replace(/[^0-9.]/g, ""));
     if (!isNaN(val) && val >= 0) {
       onSetOverride(item.key, {
@@ -61,7 +37,7 @@ export function BomTable({ bom, bomOverrides, currentGpuId, onSetOverride, onCle
     }
   }
 
-  function handleServerSwap(item: EffectiveItem, serverId: string) {
+  function handleServerSwap(item: BuildReportBomRow, serverId: string) {
     if (serverId === "__current__") {
       onClearOverride(item.key);
       return;
@@ -78,7 +54,7 @@ export function BomTable({ bom, bomOverrides, currentGpuId, onSetOverride, onCle
     });
   }
 
-  function handleGpuSwap(item: EffectiveItem, gpuId: string) {
+  function handleGpuSwap(item: BuildReportBomRow, gpuId: string) {
     if (gpuId === "__current__") {
       onClearOverride(item.key);
       return;
@@ -111,7 +87,7 @@ export function BomTable({ bom, bomOverrides, currentGpuId, onSetOverride, onCle
           </tr>
         </thead>
         <tbody>
-          {effectiveItems.map((item) => (
+          {rows.map((item) => (
             <tr
               key={item.key}
               className={[
@@ -201,7 +177,8 @@ export function BomTable({ bom, bomOverrides, currentGpuId, onSetOverride, onCle
                         : "border-[var(--border-muted)] hover:border-[var(--border-default)]",
                     ].join(" ")}
                   />
-                  {item.overridden && (
+                  {/* A legacy price override has no entry here, so there is nothing to reset */}
+                  {bomOverrides[item.key] && (
                     <button
                       onClick={() => onClearOverride(item.key)}
                       className="flex items-center gap-1 text-[10px] text-[var(--text-secondary)] hover:text-[var(--danger)] transition-colors"

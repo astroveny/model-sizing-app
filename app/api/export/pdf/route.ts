@@ -2,7 +2,7 @@ export const runtime = "nodejs";
 
 import { NextRequest, NextResponse } from "next/server";
 import { getProject } from "@/lib/db/projects";
-import { buildBomExport } from "@/lib/export/build-bom-export";
+import { extractReportModel } from "@/lib/export/report-model";
 import { buildServerCatalogSnapshot } from "@/lib/catalogs/server-catalog";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const ReactPDF = require("@react-pdf/renderer") as typeof import("@react-pdf/renderer");
@@ -19,11 +19,11 @@ export async function GET(req: NextRequest) {
   if (!project) return NextResponse.json({ error: "Project not found" }, { status: 404 });
 
   const catalog = buildServerCatalogSnapshot();
-  const bom = buildBomExport(project, catalog);
+  const model = extractReportModel(project, catalog);
 
   try {
     const pdfBuffer = await ReactPDF.renderToBuffer(
-      React.createElement(SizingPdfDocument, { project, bom }) as Parameters<typeof ReactPDF.renderToBuffer>[0]
+      React.createElement(SizingPdfDocument, { model }) as Parameters<typeof ReactPDF.renderToBuffer>[0]
     );
 
     writeAudit("export.pdf", { projectId: id }, id);

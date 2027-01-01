@@ -2,7 +2,7 @@ export const runtime = "nodejs";
 
 import { NextRequest, NextResponse } from "next/server";
 import { getProject } from "@/lib/db/projects";
-import { buildBomExport } from "@/lib/export/build-bom-export";
+import { extractReportModel } from "@/lib/export/report-model";
 import { buildServerCatalogSnapshot } from "@/lib/catalogs/server-catalog";
 import { buildDocx } from "@/lib/export/docx";
 import { writeAudit } from "@/lib/db/audit";
@@ -16,10 +16,10 @@ export async function GET(req: NextRequest) {
   if (!project) return NextResponse.json({ error: "Project not found" }, { status: 404 });
 
   const catalog = buildServerCatalogSnapshot();
-  const bom = buildBomExport(project, catalog);
+  const model = extractReportModel(project, catalog);
 
   try {
-    const docxBuffer = await buildDocx(project, bom);
+    const docxBuffer = await buildDocx(model);
 
     writeAudit("export.docx", { projectId: id }, id);
     return new NextResponse(new Uint8Array(docxBuffer), {

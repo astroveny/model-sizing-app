@@ -117,11 +117,12 @@
 - **Refs:** v0.6 A.4
 - **Result (2026-12-30):** done. `computeSizing` returns `findings` (stable `sizing.*` rule IDs, tier, severity, separate `fix`); `notes` is derived from them, so export text is unchanged. A recommendation is an `info` finding with a `fix`. Snapshot: 216 lines added, none removed. Notes panel HTML is identical before and after for the 4 fixtures. `Rule` is only a type until Phase 16.
 
-### ☐ P14.8 — Unified `ReportModel`
+### ☑ P14.8 — Unified `ReportModel`
 - **Action:** `lib/export/report-model.ts` extracts once from project + sizing + overrides; Proposal PDF, DOCX, JSON BoM and Build Report PDF/MD render from it. Remove the duplicate logic in `build-bom-export.ts` / `build-report-extract.ts`.
 - **Verify:** existing export tests green; the 5 outputs for the fixture project match the pre-change outputs (apart from intended fixes)
 - **Also:** exports map Discovery → `SizingInput` with `lib/sizing/input.ts` (the Build page's mapper); delete the copies in `build-report-extract.ts` and `build-bom-export.ts` (open-items A7).
 - **Refs:** v0.6 A.6 §6.4; D3; open-items A7
+- **Result (2026-12-30):** done. `lib/export/report-model.ts` (`extractReportModel`, `toBomExport`) replaces both extractors. Text of all five outputs compared before and after over 23 cases: 19 identical; the other 4 are intended (preferred server ×2, legacy price overrides, empty GPU with AMD vendor), see CHANGELOG. All downloads and the swap / edit / reset flow checked in the browser. New open item A13.
 
 ### ☐ P14.9 — Remove unused export routes
 - **Action:** Delete `app/api/export/pdf`, `app/api/export/build-report-pdf`, `app/api/export/bom` (and their `.TODO`s).

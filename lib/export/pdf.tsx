@@ -4,8 +4,7 @@ import React from "react";
 import {
   Document, Page, Text, View, StyleSheet,
 } from "@react-pdf/renderer";
-import type { BomExport } from "./bom-schema";
-import type { Project } from "@/lib/store";
+import type { ReportModel } from "./build-report-spec";
 
 const styles = StyleSheet.create({
   page:         { fontFamily: "Helvetica", fontSize: 10, padding: 48, color: "#111" },
@@ -65,11 +64,11 @@ function Footer({ projectName }: { projectName: string }) {
   );
 }
 
-type Props = { project: Project; bom: BomExport };
+type Props = { model: ReportModel };
 
-export function SizingPdfDocument({ project, bom }: Props) {
-  const s = bom.sizing;
-  const now = new Date(bom.generatedAt).toLocaleDateString("en-US", { dateStyle: "long" });
+export function SizingPdfDocument({ model }: Props) {
+  const { project, workload: w } = model;
+  const now = new Date(model.generatedAt).toLocaleDateString("en-US", { dateStyle: "long" });
 
   return (
     <Document title={`${project.name} — ML Sizing Report`} author="ML Sizer">
@@ -95,31 +94,31 @@ export function SizingPdfDocument({ project, bom }: Props) {
           workload requirements, model architecture, and performance targets.
         </Text>
 
-        {s && (
+        {model.sized && (
           <>
             <SectionTitle>Sizing Highlights</SectionTitle>
             <View style={styles.highlight}>
-              <KvRow label="GPU"               value={`${s.totalGpus}× ${s.gpuModel}`} />
-              <KvRow label="Servers"           value={`${s.serverCount}`} />
-              <KvRow label="Replicas"          value={`${s.replicas}`} />
-              <KvRow label="Power Draw"        value={`${s.powerKw.toFixed(1)} kW`} />
-              <KvRow label="Rack Units"        value={`${s.rackUnits}U`} />
-              <KvRow label="TTFT (est.)"       value={`${s.ttftMs.toFixed(0)} ms`} />
-              <KvRow label="End-to-End P95"    value={`${s.endToEndMs.toFixed(0)} ms`} />
-              <KvRow label="Inference Server"  value={s.inferenceServer} />
+              <KvRow label="GPU"               value={`${model.totals.totalGpus}× ${model.hardware.gpuModel}`} />
+              <KvRow label="Servers"           value={`${model.totals.serverCount}`} />
+              <KvRow label="Replicas"          value={`${model.totals.replicas}`} />
+              <KvRow label="Power Draw"        value={`${model.totals.powerKw.toFixed(1)} kW`} />
+              <KvRow label="Rack Units"        value={`${model.totals.rackUnits}U`} />
+              <KvRow label="TTFT (est.)"       value={`${model.modelPlatform.ttftMs.toFixed(0)} ms`} />
+              <KvRow label="End-to-End P95"    value={`${model.modelPlatform.endToEndMs.toFixed(0)} ms`} />
+              <KvRow label="Inference Server"  value={model.modelPlatform.inferenceServer} />
             </View>
           </>
         )}
 
         <SectionTitle>Workload Parameters</SectionTitle>
-        <KvRow label="Model"             value={project.discovery.model.name || "—"} />
-        <KvRow label="Parameters"        value={`${project.discovery.model.params}B`} />
-        <KvRow label="Quantization"      value={project.discovery.model.quantization} />
-        <KvRow label="Context Length"    value={`${project.discovery.model.contextLength.toLocaleString()} tokens`} />
-        <KvRow label="Concurrent Users"  value={`${project.discovery.load.concurrentUsers}`} />
-        <KvRow label="Avg Input Tokens"  value={`${project.discovery.load.avgInputTokens}`} />
-        <KvRow label="Avg Output Tokens" value={`${project.discovery.load.avgOutputTokens}`} />
-        <KvRow label="P95 Target"        value={`${project.discovery.load.targetLatencyP95Ms} ms`} />
+        <KvRow label="Model"             value={w.modelName || "—"} />
+        <KvRow label="Parameters"        value={`${w.paramsB}B`} />
+        <KvRow label="Quantization"      value={w.quantization} />
+        <KvRow label="Context Length"    value={`${w.contextLength.toLocaleString()} tokens`} />
+        <KvRow label="Concurrent Users"  value={`${w.concurrentUsers}`} />
+        <KvRow label="Avg Input Tokens"  value={`${w.avgInputTokens}`} />
+        <KvRow label="Avg Output Tokens" value={`${w.avgOutputTokens}`} />
+        <KvRow label="P95 Target"        value={`${w.targetLatencyP95Ms} ms`} />
       </Page>
 
       {/* Bill of Materials */}
@@ -127,7 +126,7 @@ export function SizingPdfDocument({ project, bom }: Props) {
         <Footer projectName={project.name} />
         <SectionTitle>Bill of Materials</SectionTitle>
 
-        {bom.hasOverrides && (
+        {model.hasOverrides && (
           <Text style={{ fontSize: 8, color: "#b45309", marginBottom: 6 }}>
             * Prices/items overridden from catalog — verify with vendor before committing.
           </Text>
@@ -140,7 +139,7 @@ export function SizingPdfDocument({ project, bom }: Props) {
             <Text style={styles.tableCellBold}>Unit Price</Text>
             <Text style={styles.tableCellBold}>Total</Text>
           </View>
-          {bom.items.map((item, i) => (
+          {model.bom.map((item, i) => (
             <View key={i} style={styles.tableRow}>
               <Text style={[styles.tableCell, { flex: 2 }]}>{item.name}</Text>
               <Text style={styles.tableCell}>{item.category}</Text>
@@ -159,7 +158,7 @@ export function SizingPdfDocument({ project, bom }: Props) {
             <Text style={styles.tableCell}></Text>
             <Text style={styles.tableCell}></Text>
             <Text style={styles.tableCellBold}>
-              {bom.totals.capexUsd > 0 ? `$${bom.totals.capexUsd.toLocaleString()}` : "—"}
+              {model.capexUsd > 0 ? `$${model.capexUsd.toLocaleString()}` : "—"}
             </Text>
           </View>
         </View>

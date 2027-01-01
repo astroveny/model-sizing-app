@@ -4,8 +4,7 @@ import { describe, expect, it } from "vitest";
 import fixtures from "@/tests/fixtures/sample-projects.json";
 import { computeSizing } from "@/lib/sizing/index";
 import { resolveModelArchitecture, toSizingInput } from "@/lib/sizing/input";
-import { extractBuildReport } from "@/lib/export/build-report-extract";
-import { buildBomExport } from "@/lib/export/build-bom-export";
+import { extractReportModel, toBomExport } from "@/lib/export/report-model";
 import { buildReportToMarkdown } from "@/lib/export/build-report-md";
 import type { CatalogSnapshot } from "@/lib/sizing/catalog";
 import { defaultProject, type DiscoveryState } from "@/lib/store";
@@ -62,12 +61,13 @@ describe("KV estimated note", () => {
 
   it("shows in the report, and the report sizes the same as the Build page", () => {
     const p = { ...defaultProject("id", "Test"), deploymentPattern: "internal-inference" as const, discovery };
-    const report = extractBuildReport(p, catalog)!;
+    const report = extractReportModel(p, catalog);
+    if (!report.sized) throw new Error("project should be sized");
     expect(has(report.engineNotes)).toBe(true);
     expect(buildReportToMarkdown(report)).toContain("KV estimated: model not in catalog");
     const gpus = computeSizing(toSizingInput(discovery, "internal-inference", catalog)!, catalog).capacity.totalGpus;
     expect(report.totals.totalGpus).toBe(gpus);
-    const bomGpu = buildBomExport(p, catalog).items.find((i) => i.category === "gpu")!;
+    const bomGpu = toBomExport(report).items.find((i) => i.category === "gpu")!;
     expect(bomGpu.quantity).toBe(gpus);
   });
 });
